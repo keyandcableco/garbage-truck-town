@@ -1,0 +1,36 @@
+# Puts the game on GitHub Pages on every push to master (a push to master is publishing).
+# Each script's address gets ?v=<commit>, so a browser never mixes a new version with cached old files.
+name: Pages
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gather the game files
+        run: |
+          mkdir -p _site/js
+          cp index.html manifest.webmanifest icon-192.png icon-512.png _site/
+          cp js/*.js _site/js/
+          v=$(git rev-parse --short HEAD)
+          sed -i -E "s#(<script src=\"[^\"?]+\.js)\"#\1?v=$v\"#" _site/index.html
+          test "$(grep -c "\.js?v=$v\"" _site/index.html)" -eq "$(ls js/*.js | wc -l)"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

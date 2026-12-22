@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Garbage truck town</title>
+<meta name="description" content="A gentle garbage truck game for little kids: pick up cans, clean the park, sort the trash, fix up the truck and push piles at the dump. No timers, no scores, no way to lose.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f9fd0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Truck">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Overpass:wght@900&display=swap">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#5fc4ea}
+canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+</style>
+</head>
+<body>
+<canvas id="game" role="img" aria-label="Garbage truck town. Tap a place to play."></canvas>
+<script src="js/voice.js"></script>
+<script src="js/core.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/truck.js"></script>
+<script src="js/town.js"></script>
+<script src="js/street.js"></script>
+<script src="js/park.js"></script>
+<script src="js/sort.js"></script>
+<script src="js/garage.js"></script>
+<script src="js/dump.js"></script>
+<script>start()</script>
+</body>
+</html>

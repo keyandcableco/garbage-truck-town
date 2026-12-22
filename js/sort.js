@@ -26,14 +26,16 @@ scenes.sort = {
   move(p) { if (this.drag !== p.id || !this.cur) return; this.cur.x = p.x; this.cur.y = p.y - 10; },
   over_(p) { if (p.y < this.binY - 190) return -1; return [0, 1, 2].findIndex(i => Math.abs(p.x - this.binX(i)) < this.bw / 2 + 12); },
   up(p) { if (this.drag !== p.id) return; this.drag = null; const i = this.over_(p); if (i >= 0) this.into(i); },
+  cancel() { this.drag = null; },
   into(i) {
+    if (!this.cur || this.drop) return; this.drag = null;
     const k = this.cur, right = k.bin === this.R.bins[i][0]; this.drop = {i, t: 0, x: k.x, y: k.y, right};
     if (right) { this.n++; this.mouths[i] = 1; say(this.R.bins[i][0], `n${this.n}`); } else { this.no[i] = 1; sfx.boing(); say('oops'); }
   },
   next(dt) {
     if (this.cur || this.done) return; if ((this.wait -= dt) > 0) return;
     const k = this.q[0]; if (!k) { this.done = true; say('sorted'); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340}); return; }
-    k.x ??= -60; k.y = this.rest; k.x += 420 * dt; this.belt += 420 * dt; motor(.15);
+    if (k.x == null) k.x = -60; k.y = this.rest; k.x += 420 * dt; this.belt += 420 * dt; motor(.15);
     if (k.x >= V.w / 2) { k.x = V.w / 2; this.cur = k; motor(0); const w = this.R.shapes || k.bin in PAINTS && k.kind === 'bag' ? k.bin : k.kind; this.card = {w}; sayIfQuiet(w); }
   },
   draw(dt) {

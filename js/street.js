@@ -7,7 +7,7 @@ scenes.street = {
   enter() {
     const big = me.run % 2, per = big ? shuffle([1, 2, 3, 2, 2]) : [1, 1, 1, 1, 1];
     this.total = big ? 10 : 5; this.done = 0; this.load = newLoad(); this.x = 0; this.v = 0; this.roll = 0; this.tap = 0;
-    this.mode = 'drive'; this.p = 0; this.tilt = this.gate = 0; this.pile = []; this.told = {}; this.pull = 0; this.leave = 0;
+    this.mode = 'drive'; this.p = 0; this.tilt = this.gate = 0; this.pile = []; this.fall = []; this.told = {}; this.pull = 0; this.leave = 0;
     const gap = 520; let x = 480; this.stops = [];
     per.forEach((n, i) => {
       if (i === 2) { this.stops.push({kind: 'sign', x}); x += gap; }
@@ -66,7 +66,6 @@ scenes.street = {
       if (!s.left) { s.happy = true; this.mode = 'drive'; this.next++; const nag = L.loose.length >= 12 && !this.told.pull; if (nag) this.told.pull = 1; setTimeout(() => { if (scene === this) sayIfQuiet(...(nag ? ['pull'] : [pick(['thanks', 'thanks2'])])); }, 700); }
     }
   },
-  fall: [],
   draw(dt) {
     const y = this.base; let tx = this.screenX(); if (this.cam == null) this.cam = tx; this.cam += (tx - this.cam) * Math.min(1, dt * 2.4); tx = this.cam;
     this.drive(dt); if (this.mode === 'arm') this.runArm(dt);
@@ -90,7 +89,7 @@ scenes.street = {
     rr(0, y + 30, V.w, 8, 0, '#b9b3a6'); c.fillStyle = '#dcd6c8'; c.fillRect(0, y + 36, V.w, 32); c.fillStyle = grad(y + 68, V.h, '#7cc65a', '#5aa546'); c.fillRect(0, y + 68, V.w, V.h);
     for (let i = -1; i < V.w / 130 + 1; i++) { const gx = i * 130 - this.x % 130, k = Math.round((gx + this.x) / 130); line([[gx, y + 60], [gx - 8, y + 68]], '#c4bdac', 2); for (const o of [0, 7, -7]) line([[gx + 50 + o * .4, y + 92 + (k * 31 % 3) * 16], [gx + 50 + o, y + 80 + (k * 31 % 3) * 16]], '#4c9440', 3); }
     // the pile at the dump
-    for (const q of this.pile) { q.t = Math.min(1, q.t + dt * 1.5); const t = q.t; thing(q.k, lerp(q.x0, q.x, t), lerp(q.y0, q.y, t * t), .8, q.r * t, q.c); }
+    for (const q of this.pile) { q.t = Math.min(1, q.t + dt * 1.5); const t = q.t; thing(q.k, tx + lerp(q.x0, q.x, t), y + lerp(q.y0, q.y, t * t), .8, q.r * t, q.c); }
     if (this.mode === 'tip') this.runTip(dt, tx, y);
     const parked = this.mode !== 'drive', shake = this.v ? Math.abs(Math.sin(this.x / 22)) * 3 : Math.sin(T * 30) * (parked && this.mode !== 'end' ? .7 : .4);
     if (this.v > 40 && Math.random() < dt * 8) fx.push({x: tx + 66, y: y - 190, vx: -60, vy: -40, g: -20, r: 9, t: 0, life: .8, kind: 'puff', color: '#ffffffaa'});
@@ -120,8 +119,8 @@ scenes.street = {
     const n = Math.floor(clamp((p - 1.5) / 2.8) * this.toDrop);
     while (this.pile.length < n) {
       const i = this.pile.length; let row = 0, k = i, len = this.toDrop === 15 ? 5 : 6; while (k >= len) { k -= len--; row++; }
-      const mid = tx - (V.tall ? 215 : 262), x = mid + (k - (len - 1) / 2) * 34 + rnd(-5, 5);
-      this.pile.push({x: Math.max(18, x), y: y + 8 - row * 27, x0: tx - 158, y0: y - 60, t: 0, r: rnd(-3, 3), k: pick(['bag', 'bag', 'bag', 'box', 'can', 'jug', 'sock', 'peel']), c: pick(BAG_COLORS)}); this.pile.at(-1).c = this.pile.at(-1).k === 'bag' ? this.pile.at(-1).c : undefined;
+      const kind = pick(['bag', 'bag', 'bag', 'box', 'can', 'jug', 'sock', 'peel']), x = (V.tall ? -215 : -262) + (k - (len - 1) / 2) * 34 + rnd(-5, 5);
+      this.pile.push({x, y: 8 - row * 27, x0: -158, y0: -60, t: 0, r: rnd(-3, 3), k: kind, c: kind === 'bag' ? pick(BAG_COLORS) : undefined});      // measured from the truck, so turning the tablet moves it too
       if (i % 2) sfx.thud(); else sfx.rustle();
       L.packed *= .8; if (L.loose.length) L.loose.splice(0, 2);
     }

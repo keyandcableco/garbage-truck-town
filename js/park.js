@@ -17,11 +17,11 @@ scenes.park = {
   buttons() { return this.done ? [{id: 'main', main: true, x: V.w - 88, y: V.h - 84, r: 62, icon: 'wind', label: 'MORE', color: '#2f7fe0', glow: true, down: () => { sfx.wind(); say('wind'); this.scatter(); this.done = false; this.got = 0; this.blown = 0; }}] : []; },
   near(p, q, r) { return Math.hypot(p.x - q.x, p.y - q.y) < r; },
   down(p) {
-    const q = this.P(this.can); if (this.near(p, {x: q.x, y: q.y - 42}, 72)) { if (this.bag) { this.plan.push({can: true}); sfx.tap(); } else { sfx.boing(); this.canT = 1; } return; }
+    const q = this.P(this.can); if (this.near(p, {x: q.x, y: q.y - 42}, 72)) { if (this.plan.some(q => q.can)) sfx.tap(); else if (this.bag || this.plan.some(q => q.it)) { this.plan.push({can: true}); sfx.tap(); } else { sfx.boing(); this.canT = 1; } return; }
     const it = this.items.filter(i => !i.gone && !i.want).map(i => ({i, d: Math.hypot(p.x - this.P(i).x, p.y - this.P(i).y)})).sort((a, b) => a.d - b.d)[0];
     if (it && it.d < 62) {
-      const waiting = this.plan.filter(q => q.it).length;
-      if (this.bag + waiting >= 5 && !this.plan.some(q => q.can)) { say('bagfull'); this.canT = 1; return; }
+      const trip = this.plan.findIndex(q => q.can), waiting = this.plan.slice(trip + 1).filter(q => q.it).length;      // what goes in the bag after the next emptying
+      if ((trip < 0 ? this.bag : 0) + waiting >= 5) { say('bagfull'); this.canT = 1; return; }
       it.i.want = true; this.plan.push({it: it.i}); sfx.tap(); return;
     }
     if (p.y > this.top + 30) { if (!this.plan.length) this.plan.push({to: {u: clamp((p.x - 44) / (V.w - 88)), v: clamp((p.y - this.top - 56) / (this.bot - this.top - 56))}}); else burst(p.x, p.y, 3); }

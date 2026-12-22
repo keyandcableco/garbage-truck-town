@@ -4,23 +4,24 @@
 
 const DUMP_KINDS = ['bag', 'bag', 'bag', 'box', 'can', 'jug', 'sock', 'peel', 'jar', 'newspaper', 'bottle', 'chips'];
 scenes.dump = {
-  enter() { this.bits = []; this.hole = []; this.n = 0; this.goal = null; this.dz = {x: 90, v: 0, roll: 0, lift: 0}; this.tr = null; this.grow = 0; this.trees = this.trees || 0; this.spoke = 0; this.layout(); for (let i = 0; i < 9; i++) this.add(rnd(this.L + 40, this.R - 90), this.base - rnd(30, 160)); say('dumpgo'); },
+  enter() { this.bits = []; this.hole = []; this.n = 0; this.goal = null; this.dz = {x: 90, v: 0, roll: 0, lift: 0}; this.tr = null; this.grow = 0; this.trees = this.trees || 0; this.spoke = 0; this.late = false; this.layout(); for (let i = 0; i < 9; i++) this.add(rnd(this.L + 40, this.R - 90), this.base - rnd(30, 160)); say('dumpgo'); },
   layout() {
     const old = this.base, oR = this.R; this.base = V.h - (V.tall ? clamp(V.h * .3, 190, 330) : 200); this.k = V.tall ? .82 : 1; this.L = V.tall ? 150 : 210; this.R = V.w - (V.tall ? 150 : 205); this.pw = V.tall ? 118 : 150; this.deep = 118;
-    if (old) for (const b of this.bits) { b.y += this.base - old; b.py = b.y; b.x = b.px = clamp(b.x + (this.R - oR) * (b.x > this.R ? 1 : .5), 20, this.R - 20); }
+    if (old) for (const b of this.bits) { b.y += this.base - old; b.py = b.y; b.x = b.px = clamp(b.x + (this.R - oR) * (b.x > this.R ? 1 : .5), this.minX(b), this.R - 20); }
     if (this.dz) this.dz.x = clamp(this.dz.x, 70, this.stopX);
   },
+  minX(b) { return 68 + 32 * this.k + b.r; },          // nothing may lie further left than the blade can reach
   get stopX() { return this.R - 72 * this.k; },
   add(x, y, vx = 0) { const kind = pick(DUMP_KINDS), r = (kind === 'bag' ? 20 : 17) * this.k; this.bits.push({kind, c: kind === 'bag' ? pick(BAG_COLORS) : undefined, r, x, y, px: x - vx / 60, py: y, a: rnd(-1, 1)}); },
   get full() { return this.n >= 20; },
   buttons() {
     const b = [{id: 'horn', x: 74, y: V.h - 70, r: 48, icon: 'horn', color: '#2f7fe0', down: () => sfx.horn()}];
-    if (this.full && this.grow > 1) b.push({id: 'main', main: true, x: V.w - 84, y: V.h - 80, r: 62, icon: 'again', label: 'MORE', color: '#2fa84f', glow: true, down: () => { sfx.tap(); this.trees++; this.hole = []; this.n = 0; this.grow = 0; if (!this.tr) this.call(); }});
+    if (this.full && this.grow > 1) b.push({id: 'main', main: true, x: V.w - 84, y: V.h - 80, r: 62, icon: 'again', label: 'MORE', color: '#2fa84f', glow: true, down: () => { sfx.tap(); this.trees++; this.late = false; this.hole = []; this.n = 0; this.grow = 0; if (!this.tr) this.call(); }});
     else if (!this.full) b.push({id: 'truck', x: 196, y: V.h - 76, r: 56, icon: 'truck', color: '#ffc928', glow: this.bits.length < 4 && !this.tr, down: () => this.call()});
     return b;
   },
   call() { if (this.tr || this.bits.length > 34) { sfx.horn(); return; } this.tr = {t: 0, n: 0, x: -200}; say('moretrash'); },
-  down(p) { this.goal = {id: p.id, x: p.x}; }, move(p) { if (this.goal?.id === p.id) this.goal.x = p.x; }, up(p) { if (this.goal?.id === p.id) this.goal = null; },
+  down(p) { this.goal = {id: p.id, x: p.x}; }, move(p) { if (this.goal?.id === p.id) this.goal.x = p.x; }, up(p) { if (this.goal?.id === p.id) this.goal = null; }, cancel() { this.goal = null; },
   physics(dt) {
     const d = this.dz, B = this.bits, base = this.base, k = this.k, pitL = this.R, pitR = this.R + this.pw;
     const want = this.goal ? clamp(this.goal.x - (this.goal.x > d.x ? 40 * k : 0), 66, this.stopX) - d.x : 0, top = Math.abs(want) < 5 ? 0 : clamp(want * 3, -230, 170);
@@ -35,14 +36,14 @@ scenes.dump = {
         const inPit = b.x > pitL && b.x < pitR && !this.full;
         if (b.y > base + 4 && !this.full && b.x > pitL - 4) b.x = clamp(b.x, pitL + b.r, pitR - b.r);
         else if (!inPit && b.y > base - b.r) { b.y = base - b.r; b.px += (b.x - b.px) * .35; }
-        if (b.x < b.r + 6) b.x = b.r + 6; if (b.x > pitR - b.r && b.y > base - 200) b.x = Math.min(b.x, pitR - b.r + (b.y < base ? 8 : 0));
+        if (b.x < this.minX(b)) b.x = this.minX(b); if (b.x > pitR - b.r && b.y > base - 200) b.x = Math.min(b.x, pitR - b.r + (b.y < base ? 8 : 0));
       }
     }
     for (let i = B.length; i--;) {
       const b = B[i]; b.a += (b.x - b.px) / b.r; const fill = this.n / 20 * this.deep;
       if (!this.full && b.x > pitL && b.y > base + Math.max(18, this.deep - fill - b.r)) {
         B.splice(i, 1); this.n++; this.hole.push({kind: b.kind, c: b.c, a: b.a, x: clamp((b.x - pitL) / this.pw, .14, .86), h: fill}); sfx.thud(); burst(b.x, base + 10, 4, {v: 90});
-        if (this.full) { say('n20', 'holefull'); sfx.chime(); burst(pitL + this.pw / 2, base - 60, 34, {v: 300}); } else if (T - this.spoke > .75) { this.spoke = T; say(`n${this.n}`); } else this.late = true;
+        if (this.full) { this.late = false; say('n20', 'holefull'); sfx.chime(); burst(pitL + this.pw / 2, base - 60, 34, {v: 300}); } else if (T - this.spoke > .75) { this.spoke = T; say(`n${this.n}`); } else this.late = true;
       }
     }
     if (this.late && T - this.spoke > .75 && !this.full) { this.late = false; this.spoke = T; say(`n${this.n}`); }

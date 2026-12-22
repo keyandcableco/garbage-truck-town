@@ -5,6 +5,10 @@ const NAME = 'ARJUN';            // painted on the truck and signs (the spoken n
 
 // ---------- screen: every scene draws in units where the short side is at least 480 x 600
 const cv = document.getElementById('game'), c = cv.getContext('2d');
+if (!c.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {      // iPads before iPadOS 16
+  const a = Array.isArray(r) ? r : [r], m = Math.min(Math.abs(w), Math.abs(h)) / 2, q = i => Math.max(0, Math.min(m, a.length === 4 ? a[i] : a.length === 2 ? a[i % 2] : a[0]));
+  this.moveTo(x + q(0), y); this.arcTo(x + w, y, x + w, y + h, q(1)); this.arcTo(x + w, y + h, x, y + h, q(2)); this.arcTo(x, y + h, x, y, q(3)); this.arcTo(x, y, x + w, y, q(0)); this.closePath();
+};
 const V = {w: 800, h: 600, s: 1, tall: false};
 function fit() {
   const W = innerWidth || 800, H = innerHeight || 600, d = Math.min(devicePixelRatio || 1, 2);
@@ -124,7 +128,7 @@ function motor(speed) {          // engine hum: 0 is off
 }
 
 // ---------- scenes and buttons
-// A scene has enter(), layout(), draw(dt), and may have buttons(), down(p), move(p), up(p).
+// A scene has enter(), layout(), draw(dt), and may have buttons(), down(p), move(p), up(p), cancel().
 let scene = null, sceneName = '', T = 0, idle = 0, fade = 0;
 const scenes = {}, ptrs = new Map();
 function go(name) {
@@ -155,7 +159,8 @@ const lift = e => {
   ptrs.delete(e.pointerId); if (!o.btn) scene.up?.(at(e));
 };
 cv.addEventListener('pointerup', e => { unlock(); lift(e); });
-cv.addEventListener('pointercancel', lift);
+const letGo = () => { keys.clear(); ptrs.clear(); scene?.cancel?.(); };       // a touch that ended without a proper lift
+cv.addEventListener('pointercancel', e => { const o = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (o && !o.btn) scene.cancel?.(); });
 for (const n of ['touchend', 'click']) addEventListener(n, unlock);       // iPads want one of these for sound
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => e.preventDefault());
 cv.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
@@ -169,9 +174,9 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape') press(b.find(x => x.id === 'home'));
 });
 addEventListener('keyup', () => keys.clear());
-addEventListener('blur', () => { keys.clear(); ptrs.clear(); });
+addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hush(); ac?.suspend(); ptrs.clear(); } else ac?.resume().catch(() => {});
+  if (document.hidden) { hush(); ac?.suspend(); letGo(); } else ac?.resume().catch(() => {});
 });
 
 // ---------- little flying bits: sparkles, bubbles, puffs, leaves

@@ -29,7 +29,10 @@ function star(x, y, r, fill, rot = 0) {
   c.closePath(); c.fillStyle = fill; c.fill();
 }
 const SIGN = 'Overpass, "Arial Black", sans-serif', BOOK = 'Andika, "Comic Sans MS", sans-serif';
-function text(s, x, y, size, fill, {font = SIGN, max = 1e4, align = 'center', line: ln, lw = 6} = {}) {
+// The grown-ups' menu can turn every word into capitals or lowercase. raw leaves a word (or maths) as written.
+const cased = s => { s = String(s); return me.letters === 'caps' ? s.toUpperCase() : me.letters === 'lower' ? s.toLowerCase().replace(NAME.toLowerCase(), NAME[0] + NAME.slice(1).toLowerCase()) : s; };
+function text(s, x, y, size, fill, {font = SIGN, max = 1e4, align = 'center', line: ln, lw = 6, raw = false} = {}) {
+  if (!raw) { s = cased(s); if (me.letters === 'lower' && /[a-z]/.test(s)) font = BOOK; }       // Andika's letters look the way kids write them
   c.font = `${font === BOOK ? 700 : 900} ${size}px ${font}`;
   const w = c.measureText(s).width;
   if (w > max) c.font = `${font === BOOK ? 700 : 900} ${size * max / w}px ${font}`;
@@ -51,12 +54,14 @@ function roadSign(s, x, y, w, h = 44, bg = '#1f7a4d') {   // green street sign
   text(s, x, y + h * .05, h * .58, '#fff', {max: w - 22});
 }
 function wordCard(s, x, y, say) {        // a thing's name, first letter coloured, for reading along
-  c.font = `700 46px ${BOOK}`; const w = Math.max(110, c.measureText(s).width + 56);
+  s = cased(s); c.font = `700 46px ${BOOK}`; const w = Math.max(110, c.measureText(s).width + 56);
   rr(x - w / 2, y - 34 + 5, w, 68, 18, '#0002'); rr(x - w / 2, y - 34, w, 68, 18, '#fff');
   const f = c.measureText(s[0]).width, all = c.measureText(s).width;
-  text(s[0], x - all / 2, y + 2, 46, '#e8413c', {font: BOOK, align: 'left'}); text(s.slice(1), x - all / 2 + f, y + 2, 46, INK, {font: BOOK, align: 'left'});
+  text(s[0], x - all / 2, y + 2, 46, '#e8413c', {font: BOOK, align: 'left', raw: true}); text(s.slice(1), x - all / 2 + f, y + 2, 46, INK, {font: BOOK, align: 'left', raw: true});
 }
 const ICONS = {
+  gear(r) { for (let i = 0; i < 8; i++) { const a = i * TAU / 8; line([[Math.cos(a) * r * .6, Math.sin(a) * r * .6], [Math.cos(a) * r, Math.sin(a) * r]], '#fff', r * .38); } circ(0, 0, r * .74, '#fff'); circ(0, 0, r * .32, '#8a93a0'); },
+  hear(r) { poly([[-r * .9, -r * .35], [-r * .4, -r * .35], [r * .1, -r * .85], [r * .1, r * .85], [-r * .4, r * .35], [-r * .9, r * .35]], '#fff', '#fff', 3); for (const k of [.5, .9]) { c.beginPath(); c.arc(r * .15, 0, r * k, -.8, .8); c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.stroke(); } },
   house(r) { poly([[-r, 0], [0, -r], [r, 0]], INK); rr(-r * .7, -r * .1, r * 1.4, r * .95, 3, INK); rr(-r * .2, r * .25, r * .4, r * .6, 2, '#fff'); },
   go(r) { poly([[-r * .7, -r * .9], [r, 0], [-r * .7, r * .9]], '#fff', '#fff', 6); },
   horn(r) { poly([[-r * .3, -r * .3], [r * .5, -r * .8], [r * .5, r * .8], [-r * .3, r * .3]], '#fff', '#fff', 5); rr(-r * .9, -r * .3, r * .6, r * .6, 4, '#fff'); for (const k of [.8, 1.1]) { c.beginPath(); c.arc(r * .3, 0, r * k, -.6, .6); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke(); } },

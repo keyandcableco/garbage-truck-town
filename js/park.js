@@ -5,7 +5,7 @@
 const LITTER = ['can', 'cup', 'box', 'bag', 'lid', 'jug', 'sock', 'jar', 'bottle', 'chips'];
 const NAMES = {peel: 'peel', core: 'core', newspaper: 'newspaper', diaper: 'diaper', chips: 'chips'};
 scenes.park = {
-  enter() { this.bag = 0; this.got = 0; this.plan = []; this.kid = {u: .5, v: .5, walk: 0, dir: 1, reach: 0}; this.card = null; this.blown = 0; this.canT = 0; this.over_ = 0; this.done = false; this.fly = null; this.flowers = []; this.scatter(); this.layout(); say('parkgo'); },
+  enter() { this.bag = 0; this.got = 0; this.plan = []; this.kid = {u: .5, v: .5, walk: 0, dir: 1, reach: 0}; this.card = null; this.blown = 0; this.canT = 0; this.over_ = 0; this.done = false; this.fly = null; this.flowers = []; this.pet = {x: V.w * .36, y: V.h * .74}; this.scatter(); this.layout(); say('parkgo'); },
   scatter() {
     const spots = []; for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) spots.push([(k + .5) / 4 * .8 + rnd(-.05, .05), (r + .5) / 3 + rnd(-.09, .09)]);
     const s = shuffle(spots); this.items = LITTER.map((kind, i) => ({kind, u: s[i][0], v: s[i][1], r: rnd(-.5, .5), in: rnd(.2, .9)}));
@@ -24,6 +24,7 @@ scenes.park = {
       if ((trip < 0 ? this.bag : 0) + waiting >= 5) { say('bagfull'); this.canT = 1; return; }
       it.i.want = true; this.plan.push({it: it.i}); sfx.tap(); return;
     }
+    if (petAt(p)) return;
     if (p.y > this.top + 30) { if (!this.plan.length) this.plan.push({to: {u: clamp((p.x - 44) / (V.w - 88)), v: clamp((p.y - this.top - 56) / (this.bot - this.top - 56))}}); else burst(p.x, p.y, 3); }
     else { burst(p.x, p.y, 5); sfx.pop(); }
   },
@@ -63,6 +64,7 @@ scenes.park = {
     const q = this.P(this.can); this.canT = Math.max(0, this.canT - dt); const call = this.bag >= 5 && !this.plan.length, open = this.fly ? 1 : call ? .3 + Math.sin(T * 6) * .2 : 0;
     list.push([q.y, () => { oval(q.x, q.y, 40, 9, '#0002'); if (call) ring(q.x, q.y - 42, 66 + Math.sin(T * 5) * 5, '#ffffffcc', 7); curbCan(q.x, q.y - (call || this.canT ? Math.abs(Math.sin(T * 7)) * 8 : 0), 1.15, {color: '#1f9c9c', lid: open}); }]);
     const h = this.P(this.kid); list.push([h.y, () => kid(h.x, h.y, this.k * 1.05, {walk: this.kid.walk, dir: this.kid.dir, reach: this.kid.reach, bag: this.bag, wave: this.done && !this.plan.length})]);
+    const side = this.kid.dir > 0 ? -1 : 1, px2 = clamp(h.x + side * 74, 40, V.w - 40), pose = follow(this.pet, px2, clamp(h.y + 10, t + 60, V.h - 30), 250, dt); list.push([this.pet.y, () => cat(this.pet.x, this.pet.y, .8 * this.k, {pose, dir: pose === 'walk' ? this.pet.dir : -side, step: this.pet.step, look: .5})]);
     list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
     if (this.fly) { const f = this.fly; f.t += dt * 1.6; const s = Math.min(1, f.t), x = lerp(h.x + 10, q.x, s), y = lerp(h.y - 60, q.y - 90, s) - Math.sin(s * Math.PI) * 70; thing('bag', x, y, .75 + f.n * .08, s * 4); if (f.t >= 1) { this.fly = null; sfx.thud(); burst(q.x, q.y - 90, 12); } }
   },

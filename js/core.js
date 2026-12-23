@@ -30,15 +30,19 @@ const shuffle = a => { for (let i = a.length; i > 1;) { const j = Math.random() 
 
 // ---------- remembered between visits
 const SAVE = 'garbage-truck-1';
-const me = {paint: 'orange', wheel: 0, number: 4, sticker: 'star', horn: 0, mud: [], run: 0};
+const me = {paint: 'orange', wheel: 0, number: 4, sticker: 'star', horn: 0, mud: [], run: 0,
+  letters: 'mix', voice: true, sounds: true, star: true,               // set in the grown-ups' menu
+  order: 'steps', on: Array(12).fill(true), know: Array(12).fill(0), seen: Array(12).fill(0)};      // maths: steps in use, how well each is known (2 is well), when each last came up
 try {
   const m = JSON.parse(localStorage.getItem(SAVE)) || {};
   for (const k in me) if (typeof m[k] === typeof me[k]) me[k] = m[k];
 } catch { /* a fresh truck is fine */ }
+for (const k of ['on', 'know', 'seen']) if (!Array.isArray(me[k]) || me[k].length !== 12 || me[k].some(v => typeof v !== (k === 'on' ? 'boolean' : 'number'))) me[k] = Array(12).fill(k === 'on' ? true : 0);
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(me)); } catch { /* private window */ } };
 
 // ---------- sound
-let ac = null, out = null, clips = null, engine = null, wanted = null;
+let ac = null, out = null, reel = null, engine = null, wanted = null;
+(function load() { fetch(VOICE.src).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => { reel = b; if (ac && wanted) say(...wanted); }).catch(() => setTimeout(load, 5000)); })();
 function unlock() {              // browsers allow sound only after a touch
   if (!ac) {
     const A = window.AudioContext || window.webkitAudioContext;
@@ -46,32 +50,45 @@ function unlock() {              // browsers allow sound only after a touch
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iPads */ }
     ac = new A();
     out = ac.createDynamicsCompressor(); out.connect(ac.destination);
-    const b = atob(VOICE.mp3), u = new Uint8Array(b.length);
-    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-    ac.decodeAudioData(u.buffer, buf => { clips = buf; if (wanted) say(...wanted); }, () => {});
+    if (wanted) say(...wanted);
   }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
-let talk = [], talkEnd = 0;
-function hush() { for (const s of talk) try { s.stop(); } catch { /* already over */ } talk = []; talkEnd = 0; }
-function say(...keys) {          // says these one after another, in place of whatever was being said
-  wanted = keys;
-  if (!clips) return;
-  hush(); wanted = null;
-  let t = ac.currentTime + .02;
-  for (const k of keys) {
-    const a = VOICE.at[k]; if (!a) continue;
-    const s = ac.createBufferSource(), g = ac.createGain();
-    s.buffer = clips; g.gain.value = 1.15; s.connect(g).connect(out);
-    s.start(t, a[0], a[1] + .05); talk.push(s); t += a[1] + .12;
+// The reel is one MP3 per line, end to end; each is decoded when it is first said.
+const clips = new Map();
+function clip(k) {
+  const a = VOICE.at[k]; if (!a) return null;
+  if (!clips.has(k)) {
+    if (clips.size > 70) clips.delete(clips.keys().next().value);
+    clips.set(k, new Promise(done => ac.decodeAudioData(reel.slice(a[0], a[0] + a[1]), done, () => { clips.delete(k); done(null); })));
   }
-  talkEnd = t;
+  return clips.get(k);
 }
-const talking = () => ac && ac.currentTime < talkEnd;
+let talk = [], talkEnd = 0, turn = 0, warming = false;
+function hush() { turn++; warming = false; for (const s of talk) try { s.stop(); } catch { /* already over */ } talk = []; talkEnd = 0; }
+function say(...keys) {          // says these one after another, in place of whatever was being said
+  if (!me.voice) return;
+  wanted = keys;
+  if (!ac || !reel) return;
+  hush(); wanted = null; warming = true;
+  const mine = turn;
+  Promise.all(keys.map(clip)).then(bufs => {
+    if (mine !== turn) return;             // something else has been said since
+    warming = false; let t = ac.currentTime + .02;
+    for (const b of bufs) {
+      if (!b) continue;
+      const s = ac.createBufferSource(), g = ac.createGain();
+      s.buffer = b; g.gain.value = 1.15; s.connect(g).connect(out);
+      s.start(t); talk.push(s); t += b.duration + .06;
+    }
+    talkEnd = t;
+  });
+}
+const talking = () => warming || ac && ac.state === 'running' && ac.currentTime < talkEnd;
 const sayIfQuiet = (...k) => { if (!talking()) say(...k); };
 
 function tone(f0, f1, len, {type = 'sine', vol = .2, at = 0} = {}) {
-  if (!ac || ac.state !== 'running') return;
+  if (!me.sounds || !ac || ac.state !== 'running') return;
   const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.setValueAtTime(vol, t + len * .6);
@@ -80,7 +97,7 @@ function tone(f0, f1, len, {type = 'sine', vol = .2, at = 0} = {}) {
 }
 let noiseBuf = null;
 function noise(f0, f1, len, {vol = .2, at = 0, q = .8} = {}) {
-  if (!ac || ac.state !== 'running') return;
+  if (!me.sounds || !ac || ac.state !== 'running') return;
   if (!noiseBuf) {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -112,6 +129,8 @@ const sfx = {
   brake: () => noise(3800, 1600, .4, {vol: .09}),
   splat: () => { noise(900, 150, .22, {vol: .4}); tone(220, 70, .16, {vol: .25}); },
   scrub: () => noise(3000, 5200, .1, {vol: .06}),
+  meow: () => { tone(520, 880, .16, {type: 'triangle', vol: .16}); tone(880, 430, .34, {type: 'triangle', vol: .16, at: .15}); },
+  purr: () => { for (let i = 0; i < 14; i++) noise(110, 80, .05, {vol: .5, at: i * .065, q: 1.4}); },
   wind: () => noise(300, 1300, 1.8, {vol: .22, q: 2}),
   horn: () => HORNS[me.horn % HORNS.length](),
 };
@@ -123,7 +142,7 @@ function motor(speed) {          // engine hum: 0 is off
     o.connect(f); o2.connect(f); f.connect(g).connect(out); o.start(); o2.start(); engine = {o, o2, g};
   }
   const t = ac.currentTime;
-  engine.g.gain.setTargetAtTime(speed > 0 ? .05 + speed * .06 : 0, t, .12);
+  engine.g.gain.setTargetAtTime(speed > 0 && me.sounds ? .05 + speed * .06 : 0, t, .12);
   engine.o.frequency.setTargetAtTime(46 + speed * 46, t, .15); engine.o2.frequency.setTargetAtTime(23.5 + speed * 23, t, .15);
 }
 
@@ -136,7 +155,7 @@ function go(name) {
   scene = scenes[name]; sceneName = name; scene.enter?.(); scene.layout?.();
 }
 const HOME = {id: 'home', x: 50, y: 50, r: 34, icon: 'house', color: '#ffffff', ink: '#2b3450', down: () => { sfx.tap(); go('town'); }};
-const buttons = () => { const b = scene.buttons?.() || []; return sceneName === 'town' || sceneName === 'night' ? b : [HOME, ...b]; };
+const buttons = () => { const b = scene.buttons?.() || []; return ['town', 'night'].includes(sceneName) ? b : [HOME, ...b]; };
 const held = id => { for (const p of ptrs.values()) if (p.btn === id) return true; return keys.has(id); };
 const at = e => ({x: e.clientX / V.s, y: e.clientY / V.s, id: e.pointerId});
 const hit = p => buttons().find(b => Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.18);
@@ -209,7 +228,7 @@ function frame(now) {
   step(dt);
 }
 function step(dt) {
-  T += dt; idle += dt; fade = Math.max(0, fade - dt * 3);
+  T += dt; idle += dt; fade = Math.max(0, fade - dt * 3); Star.joy = Math.max(0, Star.joy - dt);
   c.setTransform(V.px, 0, 0, V.px, 0, 0);
   scene.draw(dt); drawFx(dt);
   scene.over?.(dt);

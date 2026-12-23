@@ -19,7 +19,8 @@ scenes.sort = {
   binX(i) { return V.w / 2 + (i - 1) * Math.min(V.w / 3 - 2, 270); },
   buttons() { return this.done ? [{id: 'main', main: true, x: V.w / 2, y: this.y - 34, r: 66, icon: 'again', label: 'MORE', color: '#2fa84f', glow: true, down: () => { sfx.tap(); this.round++; this.deal(); }}] : []; },
   down(p) {
-    const k = this.cur; if (!k || this.drop) { sfx.pop(); burst(p.x, p.y, 4); return; }
+    const k = this.cur; if (!(k && Math.hypot(p.x - k.x, p.y - k.y) < 86) && petAt(p)) return;
+    if (!k || this.drop) { sfx.pop(); burst(p.x, p.y, 4); return; }
     if (Math.hypot(p.x - k.x, p.y - k.y) < 86) { this.drag = p.id; this.moved = false; sfx.tap(); return; }
     const i = this.over_(p); if (i >= 0) this.into(i); else { sfx.pop(); burst(p.x, p.y, 4); }      // tapping a bin works too
   },
@@ -55,6 +56,7 @@ scenes.sort = {
       if (open < .2) { c.beginPath(); c.arc(x, by - h + 54, w * .15, .35, 2.8); c.strokeStyle = '#2a1a2e'; c.lineWidth = 6; c.lineCap = 'round'; c.stroke(); } else rr(x - w * .22, by - h + 60, w * .44, 7 + open * 26, 4 + open * 12, '#2a1a2e'); if (open > .3) oval(x, by - h + 60 + open * 26, w * .12, open * 6, '#ff7f8f');
       rr(x - w * .4, by - 48, w * .8, 38, 7, '#fff'); if (this.R.shapes) { c.save(); c.translate(x - w * .28, by - 29); shapeOf(id, 12, col); c.restore(); text(label, x + w * .1, by - 27, 25, INK, {max: w * .52}); } else text(label, x, by - 27, 27, INK, {max: w * .72});
     });
+    cat(V.w - (V.tall ? 52 : 90), y + 2, 1.05, {dir: -1, look: -1, shadow: false});
     const k = this.cur || this.q[0];
     if (k && k.x != null && !this.done) {
       if (this.drop) {

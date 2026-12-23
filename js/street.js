@@ -13,9 +13,10 @@ scenes.street = {
       if (i === 2) { this.stops.push({kind: 'sign', x}); x += gap; }
       this.stops.push({kind: 'house', x, num: i + 1 + (big ? 5 : 0), left: n, cans: Array.from({length: n}, (_, k) => ({k, full: true})), happy: false}); x += gap;
     });
-    this.stops.push({kind: 'dump', x: x + 280}); this.next = 0; this.cam = null;
+    this.stops.push({kind: 'dump', x: x + 280}); this.next = 0; this.cam = null; this.pet = {x: 300, y: 0};
     say('streetgo');
   },
+  down(p) { petAt(p); },
   layout() { this.base = V.h - 185 - Math.max(0, V.h - 700) * .55; this.cam = null; },
   get stop() { return this.stops[this.next]; },
   buttons() {
@@ -99,7 +100,7 @@ scenes.street = {
     let holding = null;
     S.forEach((s, i) => {
       const x = X(s.x); if (x < -300 || x > V.w + 300) return;
-      if (s.kind === 'sign') { const px = x + (V.tall ? 210 : 235); rr(px - 5, y - 70, 10, 140, 3, '#8a93a0'); const o = []; for (let k = 0; k < 8; k++) o.push([px + 48 * Math.cos((k + .5) * TAU / 8), y - 104 + 48 * Math.sin((k + .5) * TAU / 8)]); poly(o, '#d8232a', '#fff', 6); text('STOP', px, y - 101, 32, '#fff', {max: 76}); }
+      if (s.kind === 'sign') { const px = x + (V.tall ? 210 : 235); rr(px - 5, y - 70, 10, 140, 3, '#8a93a0'); const o = []; for (let k = 0; k < 8; k++) o.push([px + 48 * Math.cos((k + .5) * TAU / 8), y - 104 + 48 * Math.sin((k + .5) * TAU / 8)]); poly(o, '#d8232a', '#fff', 6); text('STOP', px, y - 101, 32, '#fff', {max: 76, raw: true}); }
       if (s.kind !== 'house') return;
       const first = s.cans.findIndex(k => k.full); mailbox(x - 78, y + 74, 1, s.num);
       s.cans.forEach((k, n) => {
@@ -110,6 +111,8 @@ scenes.street = {
         if (!k.empty && k.full && !active) return; if (!k.empty) for (const b of [0, 1]) circ(x + k.x + Math.sin(T * 3 + b * 3) * 24, y - 34 + Math.cos(T * 4.3 + b * 2) * 10, 2.4, INK);
       });
     });
+    const st = S[this.next], pose = follow(this.pet, st.x + ({house: -132, sign: V.tall ? 120 : 130, dump: V.tall ? 10 : 40})[st.kind], 0, 345, dt);
+    cat(X(this.pet.x), y + 76, .95, {pose, dir: pose === 'walk' ? this.pet.dir : 1, step: this.pet.step, look: .8});
     const busy = this.mode === 'arm', g = busy ? this.g : -62;
     if (!this.tilt) arm(tx, y + 10, 1, g, busy ? this.shut : 1, holding && (() => curbCan(ARM_X, g + 45, 1, {...holding, rot: this.rot, lid: clamp(this.rot - .4) * 1.1, full: holding.full && this.p < .56})));
     if (this.mode === 'end' && (this.leave += dt) && Math.random() < dt * 2) burst(rnd(V.w * .2, V.w * .8), rnd(80, y - 200), 4);

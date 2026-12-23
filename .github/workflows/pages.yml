@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir -p _site/js
           cp index.html manifest.webmanifest icon-192.png icon-512.png _site/
-          cp js/*.js _site/js/
+          cp js/*.js js/voice.mp3 _site/js/
           v=$(git rev-parse --short HEAD)
           sed -i -E "s#(<script src=\"[^\"?]+\.js)\"#\1?v=$v\"#" _site/index.html
           test "$(grep -c "\.js?v=$v\"" _site/index.html)" -eq "$(ls js/*.js | wc -l)"

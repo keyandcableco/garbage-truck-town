@@ -8,7 +8,15 @@ Works with touch on a tablet or phone, either way up. Every word on screen is al
 - **Sort**: things into bins by kind, then color, then shape.
 - **Garage**: paint, wheels, number, sticker, horn, and a wash.
 - **Dump**: push trash into the hole with a bulldozer; twenty fill it and a tree grows.
+- **Math**: bags go in and out of a trash can he can see into. Twelve steps, from counting to 5 up to
+  n + 3 = 7, by way of adding, taking away, sharing and equal groups. A step opens when he knows the ones before it.
+- **Star**, a gray tabby, comes along everywhere. Pet her.
 - **Moon button**: the truck goes to bed, which makes a good place to stop.
+
+## For grown-ups
+
+Hold the gray gear on the map for three seconds and give a birth year. The menu sets capital or lowercase
+letters, voice, sounds, the cat, and which math steps are in use.
 
 ## Changing things
 
@@ -17,11 +25,13 @@ Plain scripts, no build step: `index.html` and `js/`. Serve the folder with any 
 - The painted name is `NAME` in `js/core.js`. The spoken lines are in `tools/make-voice.py`; rerun it after
   changing any. A WAV in `tools/takes/` named after a line (`hi.wav`) replaces the computer voice for that line.
 - `js/street.js`, `park.js`, `sort.js`, `garage.js` and `dump.js` are the five modes; `town.js` is the map and bedtime.
+- `js/math.js` is the math, `cat.js` is Star, `grown.js` is the grown-ups' menu.
+- `node tools/test.js` plays every math step in four screen sizes, right and wrong, then pokes at everything.
 - `tools/icon.html` draws the home-screen icon (screenshot it at 512 x 512).
 
-The only thing saved is how the truck looks, in the browser on that device. Nothing is sent anywhere;
+How the truck looks, the settings and his math progress are saved in the browser on that device. Nothing is sent anywhere;
 the two typefaces load from Google Fonts.
 
 ## License
 
-GPL-3.0. Copyright © 2026 Greg Miller. The voice was made with Kokoro (Apache 2.0). Andika and Overpass are under the SIL Open Font License.
+GPL-3.0. Copyright © 2026 Greg Miller. The voice was made with Phonon 31M (Apache 2.0). Andika and Overpass are under the SIL Open Font License.

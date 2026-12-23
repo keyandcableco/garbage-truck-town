@@ -21,7 +21,7 @@ scenes.dump = {
     return b;
   },
   call() { if (this.tr || this.bits.length > 34) { sfx.horn(); return; } this.tr = {t: 0, n: 0, x: -200}; say('moretrash'); },
-  down(p) { this.goal = {id: p.id, x: p.x}; }, move(p) { if (this.goal?.id === p.id) this.goal.x = p.x; }, up(p) { if (this.goal?.id === p.id) this.goal = null; }, cancel() { this.goal = null; },
+  down(p) { petAt(p); this.goal = {id: p.id, x: p.x}; }, move(p) { if (this.goal?.id === p.id) this.goal.x = p.x; }, up(p) { if (this.goal?.id === p.id) this.goal = null; }, cancel() { this.goal = null; },
   physics(dt) {
     const d = this.dz, B = this.bits, base = this.base, k = this.k, pitL = this.R, pitR = this.R + this.pw;
     const want = this.goal ? clamp(this.goal.x - (this.goal.x > d.x ? 40 * k : 0), 66, this.stopX) - d.x : 0, top = Math.abs(want) < 5 ? 0 : clamp(want * 3, -230, 170);
@@ -79,7 +79,7 @@ scenes.dump = {
     if (this.full) { this.grow += dt * .55; const g = ease(clamp(this.grow * 1.6)); oval(R + w / 2, y + 4, w * .62 * g, 22 * g, '#6fbd58'); if (this.grow > .3) tree(R + w / 2, y - 6, 1.35 * ease(clamp((this.grow - .3) * 1.4)) + .01); for (const k of [-1, 1]) if (this.grow > .7) flower(R + w / 2 + k * w * .36, y + 2, ease(clamp((this.grow - .7) * 2)), k < 0 ? '#ff7fb0' : '#fff'); }
     else { const s = R + w / 2; roadSign(`${this.n} / 20`, s, y + dp + 34, 116, 42, '#ff7a1a'); }
     for (const b of this.bits) thing(b.kind, b.x, b.y, b.r / 23, b.a, b.c);
-    this.dozer();
+    this.dozer(); cat(this.dz.x - 26 * this.k, y - 136 * this.k - Math.abs(Math.sin(this.dz.roll / 9)) * 1.6, .8 * this.k, {look: .6, shadow: false});
   },
   hint() { if (this.full) return this.grow > 1 ? {x: V.w - 84, y: V.h - 80} : null; if (!this.bits.length) return {x: 196, y: V.h - 76}; return {x: lerp(this.dz.x + 60, this.R, ease(clamp((T % 2.4) / 1.7))), y: this.base - 40}; },
 };

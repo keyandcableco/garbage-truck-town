@@ -1,18 +1,19 @@
-"""Records every spoken line into js/voice.js (one MP3, plus where each line starts).
+"""Records every spoken line into js/voice.mp3 (one short MP3 per line, end to end) and js/voice.js
+(where each one starts).
 
-Run: ~/.local/opt/kokoro-tts/venv/bin/python tools/make-voice.py
-Offline, with Kokoro (Apache 2.0). To use a person's voice instead, put a WAV
-named after the line (for example tools/takes/hi.wav) in tools/takes and rerun.
+Run: PYTHON tools/make-voice.py            with the python of the engine picked below
+     PYTHON tools/make-voice.py 1/4        records only that quarter, so four can run side by side
+Offline. Engines: Phonon 31M (Apache 2.0) or Kokoro (Apache 2.0). To use a person's voice instead,
+put a WAV named after the line (for example tools/takes/hi.wav) in tools/takes and rerun.
 """
-import base64, hashlib, json, pathlib, subprocess, sys, tempfile, wave
+import hashlib, json, pathlib, subprocess, sys
 import numpy as np
-from kokoro_onnx import Kokoro
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SHARE = pathlib.Path.home() / ".local/share/kokoro"
+SHARE = pathlib.Path.home() / ".local/share"
 CACHE = ROOT / "tools/.cache"
 CACHE.mkdir(exist_ok=True)
-VOICE, SPEED, RATE = "af_heart", 0.88, 24000
+ENGINE, VOICE, SPEED, RATE = "phonon", "Juniper", 1.0, 24000      # or "kokoro", "af_heart", 1.0
 
 NUM = ("zero one two three four five six seven eight nine ten eleven twelve thirteen "
        "fourteen fifteen sixteen seventeen eighteen nineteen twenty").split()
@@ -46,45 +47,82 @@ L |= dict(
     garagego="Let's fix up the truck!", scrub="Scrub the mud off!", shiny="So shiny!",
     dumpgo="Push the trash into the big hole!", moretrash="Here comes the truck!",
     holefull="The hole is full! Let's plant a tree.",
-    night="Good night, truck. Good night, Arjun.", morning="Good morning! Time to go to work.",
+    night="Good night, truck. Good night, Arjun.", nightstar="Good night, truck. Good night, Star. Good night, Arjun.",
+    histar="Hi, Star!", grownups="That one is for grown-ups.", morning="Good morning! Time to go to work.",
 )
 
-k = Kokoro(str(SHARE / "kokoro-v1.0.int8.onnx"), str(next(SHARE.glob("voices*"))))
+# ---------- maths. Whole phrases, one for each number: words glued together sound like a robot.
+def bags(n): return f"{NUM[n]} bag{'' if n == 1 else 's'}"
+def cap(t): return t[0].upper() + t[1:]
+L |= dict(
+    math="Math!", mathgo="Let's do some trash can math!", mathdone="You did it! Great job, Arjun!",
+    howmany="How many bags are in the can?", hownow="How many are in the can now?", howleft="How many are left in the can?",
+    howeach="How many bags are in each can?", howall="How many bags is that in all?", howcans="How many cans did we fill?",
+    howin="How many went in?", howout="How many came out?", howhid="How many were hiding?", whatn="What number is n?",
+    splitup="Put some in each can.", shareup="Share them, so every can gets the same.", notsame="Those aren't the same yet. Share them again!",
+    somein="Now watch. Some more are going in!", someout="Now watch. Some are coming out!", hiding="Some bags are hiding in this can.",
+    letter="The letter n is hiding a number.", letscount="Let's count them and see.", bothsides="Let's take the same from both sides.",
+    yes1="Yes!", yes2="That's right!", yes3="You got it!", yes4="Good thinking!",
+)
+L |= {f"have{i}": cap(f"{bags(i)} {'is' if i == 1 else 'are'} in the can.") for i in range(1, 19)}
+L |= {f"put{i}": f"Put {NUM[i]} more in." for i in range(1, 10)}
+L |= {f"take{i}": f"Take {NUM[i]} out." for i in range(1, 9)}
+L |= {f"now{i}": f"Now there {'is' if i == 1 else 'are'} {NUM[i]}." for i in range(1, 11)}
+L |= {f"bags{i}": f"Here {'is' if i == 1 else 'are'} {bags(i)}." for i in range(4, 13)}
+L |= {f"cans{i}": f"Here are {NUM[i]} cans." for i in range(2, 6)}
+L |= {f"each{i}": f"Tap each can, to put {bags(i)} in it." for i in (2, 3)}
+L |= {f"fit{i}": f"{cap(NUM[i])} bags fit in each can. Fill the cans!" for i in (2, 3)}
+L |= {f"itis{i}": f"It's {NUM[i]}! Tap the {NUM[i]}." for i in range(1, 21)}
+L |= {f"nis{i}": f"The letter n is {NUM[i]}!" for i in range(1, 10)}
+L |= {f"add{a}_{b}": cap(f"{NUM[a]} plus {NUM[b]} is {NUM[a + b]}.") for a in range(1, 10) for b in range(1, 11 - a)}
+L |= {f"sub{a}_{b}": cap(f"{NUM[a]} take away {NUM[b]} is {NUM[a - b]}.") for a in range(2, 11) for b in range(1, a)}
+L |= {f"split{n}_{a}": cap(f"{NUM[n]} is the same as {NUM[a]} plus {NUM[n - a]}.") for n in range(4, 11) for a in range(1, n)}
+L |= {f"eq{b}_{c}": f"N plus {NUM[b]} is the same as {NUM[c]}." for c in range(3, 11) for b in range(1, min(6, c))}
+L |= {f"mul{k}_{m}": cap(f"{NUM[k]} groups of {NUM[m]} is {NUM[k * m]}.") for k in range(2, 6) for m in (2, 3)}
+L |= {f"div{n}_{k}": cap(f"{NUM[n]} bags, shared by {NUM[k]} cans, is {NUM[n // k]} in each.") for n, k in [(4, 2), (6, 2), (8, 2), (10, 2), (12, 2), (6, 3), (9, 3), (12, 3)]}
+L |= {f"pack{n}_{m}": cap(f"{NUM[n]} bags fill {NUM[n // m]} cans.") for n, m in [(4, 2), (6, 2), (8, 2), (10, 2), (6, 3), (9, 3), (12, 3)]}
+
+model = None
+def speak(text):
+    global model
+    if ENGINE == "phonon":
+        import ptts
+        model = model or ptts.TTS(str(SHARE / "phonon"), lang="en", quant="f32")
+        assert model.sample_rate == RATE
+        return np.asarray(model.synth(text, voice=VOICE))
+    from kokoro_onnx import Kokoro
+    model = model or Kokoro(str(SHARE / "kokoro/full/kokoro-v1.0.onnx"), str(SHARE / "kokoro/voices-v1.0.bin"))
+    a, sr = model.create(text, voice=VOICE, speed=SPEED, lang="en-us")
+    assert sr == RATE
+    return a
+def ffmpeg(*a, **k): return subprocess.run(["/usr/bin/ffmpeg", "-v", "error", *map(str, a), "-"], capture_output=True, check=True, **k).stdout
 def take(key, text):
     own = ROOT / f"tools/takes/{key}.wav"
     if own.exists():
-        raw = subprocess.run(["/usr/bin/ffmpeg", "-v", "error", "-i", own, "-f", "s16le", "-ac", "1", "-ar", str(RATE), "-"],
-                             capture_output=True, check=True).stdout
-        a = np.frombuffer(raw, "<i2") / 32768
+        a = np.frombuffer(ffmpeg("-i", own, "-f", "s16le", "-ac", 1, "-ar", RATE), "<i2") / 32768
     else:
-        tag = hashlib.md5(f"{VOICE}{SPEED}{text}".encode()).hexdigest()
-        f = CACHE / f"{tag}.npy"
+        f = CACHE / (hashlib.md5(f"{ENGINE}{VOICE}{SPEED}{text}".encode()).hexdigest() + ".npy")
         if not f.exists():
-            a, sr = k.create(text, voice=VOICE, speed=SPEED, lang="en-us")
-            assert sr == RATE
-            np.save(f, a)
+            np.save(f, speak(text))
         a = np.load(f)
     loud = np.flatnonzero(np.abs(a) > 0.012)
     a = a[max(0, loud[0] - 600): loud[-1] + 2400]
     return a / np.abs(a).max() * 0.85
 
-if len(sys.argv) > 1:  # "1/4" records only that quarter, so four can run side by side
-    i, n = map(int, sys.argv[1].split("/"))
-    for key, text in list(L.items())[i - 1::n]:
-        take(key, text)
-    sys.exit()
-at, parts, pos = {}, [], 0
-for key, text in L.items():
-    a = take(key, text)
-    at[key] = [round(pos / RATE, 3), round(len(a) / RATE, 3)]
-    a = np.concatenate([a, np.zeros(int(RATE * 0.25))])
-    parts.append(a); pos += len(a)
-with tempfile.TemporaryDirectory() as d:
-    w = wave.open(f"{d}/a.wav", "wb"); w.setparams((1, 2, RATE, 0, "NONE", ""))
-    w.writeframes((np.concatenate(parts) * 32767).astype("<i2").tobytes()); w.close()
-    subprocess.run(["/usr/bin/ffmpeg", "-v", "error", "-i", f"{d}/a.wav", "-b:a", "40k", f"{d}/a.mp3"], check=True)
-    mp3 = pathlib.Path(f"{d}/a.mp3").read_bytes()
-(ROOT / "js/voice.js").write_text(
-    "// Made by tools/make-voice.py. at: line -> [start, length] in seconds.\n"
-    f"const VOICE={{at:{json.dumps(at)},\nmp3:'{base64.b64encode(mp3).decode()}'}};\n")
-print(len(L), "lines", round(pos / RATE), "s", len(mp3) // 1024, "KB")
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        i, n = map(int, sys.argv[1].split("/"))
+        for key, text in list(L.items())[i - 1::n]:
+            take(key, text)
+        sys.exit()
+    at, reel, secs = {}, b"", 0
+    for key, text in L.items():
+        a = take(key, text)
+        mp3 = ffmpeg("-f", "s16le", "-ar", RATE, "-ac", 1, "-i", "-", "-b:a", "48k", "-id3v2_version", 0, "-write_id3v1", 0, "-f", "mp3", input=(a * 32767).astype("<i2").tobytes())
+        at[key] = [len(reel), len(mp3)]; reel += mp3; secs += len(a) / RATE
+    (ROOT / "js/voice.mp3").write_bytes(reel)
+    tag = hashlib.md5(reel).hexdigest()[:8]
+    (ROOT / "js/voice.js").write_text(
+        "// Made by tools/make-voice.py. at: line -> [first byte, length] in voice.mp3.\n"
+        f"const VOICE = {{src: 'js/voice.mp3?v={tag}', at: {json.dumps(at)}}};\n")
+    print(len(L), "lines", round(secs), "s", len(reel) // 1024, "KB")

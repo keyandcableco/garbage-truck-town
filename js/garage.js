@@ -29,7 +29,7 @@ scenes.garage = {
     return b;
   },
   S(x, y) { return {x: this.tx + x * this.ts, y: this.fy + y * this.ts}; },
-  down(p) { if (this.tab === 'wash') this.scrub(p); else if (Math.abs(p.x - this.tx) < 170 * this.ts && p.y < this.fy && p.y > this.fy - 200 * this.ts) { sfx.horn(); this.hop = 1; } },
+  down(p) { if (petAt(p)) return; if (this.tab === 'wash') this.scrub(p); else if (Math.abs(p.x - this.tx) < 170 * this.ts && p.y < this.fy && p.y > this.fy - 200 * this.ts) { sfx.horn(); this.hop = 1; } },
   move(p) { if (this.tab === 'wash') this.scrub(p); },
   up() { save(); },
   scrub(p) {
@@ -45,6 +45,7 @@ scenes.garage = {
     roadSign(`${NAME}'S GARAGE`, V.w / 2, 46, Math.min(310, V.w - 180), 52, '#2f6fb8');
     c.fillStyle = grad(f - 20, V.h, '#b9bccb', '#8f93a8'); c.fillRect(0, f - 22, V.w, V.h); rr(0, f - 22, V.w, 6, 0, '#7a7e94'); oval(this.tx, f + 4, 190 * this.ts, 20, this.tab === 'wash' ? '#8adaf2' : '#9da1b5');
     truck(this.tx, f, this.ts, {bob: Math.sin(this.hop * Math.PI) * 26, roll: 0, mud: me.mud});
+    const roof = this.S(-88, -167), lifted = Math.sin(this.hop * Math.PI) * 26 * this.ts; cat(roof.x, roof.y - lifted, .85 * this.ts, {pose: this.hop > 0 ? 'sit' : 'sleep', shadow: false});
     if (this.clean > 0) { this.clean -= dt * .4; if (Math.random() < dt * 14) { const q = this.S(rnd(-150, 150), rnd(-170, -40)); burst(q.x, q.y, 1, {v: 20, r: 16, g: 0, colors: ['#fff', '#fff6bf']}); } }
     if (this.at && (this.at.t -= dt) > 0 && this.tab === 'wash') { c.save(); c.translate(this.at.x, this.at.y); c.rotate(Math.sin(T * 14) * .1); rr(-34, -22, 68, 44, 12, '#ffd23f'); rr(-34, 8, 68, 14, [0, 0, 12, 12], '#e0a91c'); for (const [a, b] of [[-18, -8], [4, -10], [18, 0], [-6, 2]]) circ(a, b, 4, '#e0a91c'); c.restore(); }
   },

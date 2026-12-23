@@ -46,7 +46,7 @@ scenes.grown = {
     const gap = clamp((V.h - 640) * .05 + 52, 52, 74); let y = 108;
     row(y, 'Letters', [pick('letters', 'caps', 'CAPITALS'), pick('letters', 'lower', 'lowercase'), pick('letters', 'mix', 'A mix')]);
     row(y += gap, 'Sound', [flip('voice', 'Voice'), flip('sounds', 'Sounds')]);
-    row(y += gap, 'Star', [{...flip('star', ''), t: me.star ? 'Star the cat is here' : 'No cat'}]);
+    row(y += gap, 'Extras', [{...flip('star', ''), t: me.star ? 'Star the cat: on' : 'Star the cat: off'}, {t: 'Scavenger hunt ›', on: false, set: () => go('huntset')}]);
     row(y += gap, 'Steps', [pick('order', 'steps', 'Step by step'), pick('order', 'mix', 'Mix it up')]);
     this.tileY = y + 36; const step = clamp((V.h - this.tileY - 130) / (tall ? 5 : 3), 44, 60); y = this.tileY + 34;
     const tiles = (art, on, know, cols) => {

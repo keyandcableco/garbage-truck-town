@@ -1,4 +1,4 @@
-// Plays the game without a browser: node tools/test.js [rounds] [random touches] [math|spell|fixes|path|poke]
+// Plays the game without a browser: node tools/test.js [rounds] [random touches] [math|spell|hunt|fixes|path|poke]
 // Quickest is one process for each part, side by side.
 const fs = require('fs'), vm = require('vm'), root = __dirname + '/../', on = {};
 const grad = {addColorStop() {}};
@@ -18,6 +18,7 @@ const report = (name, r, bad) => { if (bad.length) failed = true; console.log(na
 const sized = f => { for (const [w, h] of win.sizes) { win.innerWidth = w; win.innerHeight = h; run('fit()'); f(`${w}x${h}`); } };
 part('math', () => sized(z => { const r = run(`playMath(${rounds})`); report('math ' + z, r, r.bad || r); }));
 part('spell', () => sized(z => { const r = run(`playSpell(${Math.max(8, rounds)})`); report('spelling ' + z, r, r.bad); }));
+part('hunt', () => sized(z => { const r = run(`playHunt(${Math.max(12, rounds)})`); report('hunt ' + z, r, r.bad); }));
 part('fixes', () => sized(z => { const r = run('checkFixes()'); report('review fixes ' + z, r, r); }));
 // how a child who is always right, usually right, or guessing moves through the steps
 part('path', () => { for (const [place, know, seen, play] of [['math', 'know', 'seen', 'playProblem'], ['spell', 'spellKnow', 'spellSeen', 'playWord']]) for (const p of [1, .85, .33]) console.log(place, 'right first try', p, run(`(() => { me.${know}.fill(0); me.${seen}.fill(0); go('${place}'); const path = []; while (path.length < 25 && me.${know}.some(v => v < 2)) { const s = scene.step; let g = 0; while (scene.ph !== 'end' && g++ < 9) ${play}(Math.random() < ${p} ? 0 : 1); path.push(s + 1); scene.begin(); } return path.join(' ') + ' | known ' + me.${know}; })()`)); });

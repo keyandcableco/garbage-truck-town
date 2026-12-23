@@ -2,16 +2,19 @@
 // The town map (pick where to go) and bedtime for the truck.
 
 const PLACES = {
-  street: {sign: 'STREET', wide: [.17, .43], tall: [.26, .275], art() { house(-34, 34, .5, 0, null); house(44, 40, .5, 2, null); curbCan(4, 52, .55, {color: '#2f6fb8', full: true}); }},
-  park: {sign: 'PARK', wide: [.5, .37], tall: [.74, .275], art() { oval(22, 34, 48, 18, '#5cc3ea'); oval(16, 31, 30, 9, '#a5e3f5'); tree(-44, 38, .72); tree(46, 14, .55, '#57b356'); flower(-12, 52, .7, '#ff7fb0'); flower(4, 58, .7, '#fff'); }},
-  sort: {sign: 'SORT', wide: [.83, .43], tall: [.26, .475], art() { rr(-66, -44, 132, 84, 5, '#f0b45a'); for (let i = 0; i < 4; i++) poly([[-66 + i * 33, -44], [-66 + i * 33, -64], [-33 + i * 33, -44]], '#c9823a'); [['#4a4f66', -42], ['#2f7fe0', 0], ['#3fae52', 42]].forEach(([f, x]) => { rr(x - 17, 4, 34, 40, 4, f); rr(x - 20, -2, 40, 9, 3, shade(f, -.2)); }); }},
+  street: {sign: 'STREET', wide: [.13, .43], tall: [.26, .275], art() { house(-34, 34, .5, 0, null); house(44, 40, .5, 2, null); curbCan(4, 52, .55, {color: '#2f6fb8', full: true}); }},
+  park: {sign: 'PARK', wide: [.38, .37], tall: [.74, .275], art() { oval(22, 34, 48, 18, '#5cc3ea'); oval(16, 31, 30, 9, '#a5e3f5'); tree(-44, 38, .72); tree(46, 14, .55, '#57b356'); flower(-12, 52, .7, '#ff7fb0'); flower(4, 58, .7, '#fff'); }},
+  sort: {sign: 'SORT', wide: [.87, .43], tall: [.26, .475], art() { rr(-66, -44, 132, 84, 5, '#f0b45a'); for (let i = 0; i < 4; i++) poly([[-66 + i * 33, -44], [-66 + i * 33, -64], [-33 + i * 33, -44]], '#c9823a'); [['#4a4f66', -42], ['#2f7fe0', 0], ['#3fae52', 42]].forEach(([f, x]) => { rr(x - 17, 4, 34, 40, 4, f); rr(x - 20, -2, 40, 9, 3, shade(f, -.2)); }); }},
   garage: {sign: 'GARAGE', wide: [.13, .82], tall: [.26, .875], art() { rr(-70, -40, 140, 84, 4, '#d8604f'); poly([[-80, -38], [0, -74], [80, -38]], '#8f3b34'); rr(-50, -22, 100, 66, 4, '#2b3450'); for (let i = 0; i < 2; i++) rr(-50, -22 + i * 10, 100, 7, 2, '#cfd8df'); line([[-14, 30], [12, 4]], '#cfd8df', 8); circ(15, 1, 9, '#cfd8df'); circ(18, -3, 5, '#2b3450'); }},
   dump: {sign: 'DUMP', wide: [.87, .82], tall: [.74, .475], art() { oval(0, 40, 82, 16, '#a87b4b'); poly([[-78, 42], [-30, -30], [4, -4], [30, -22], [74, 42]], '#b98a57', '#b98a57', 10); [[-34, 6, 'bag', '#4a4f66'], [-4, 22, 'box'], [20, 8, 'bag', '#2f7fe0'], [-52, 30, 'can'], [44, 30, 'bag', '#e8413c'], [-22, -14, 'peel']].forEach(([x, y, k, f], i) => thing(k, x, y, .62, i, f)); }},
 };
 PLACES.math = {sign: 'MATH', wide: [.38, .82], tall: [.74, .675], art() { for (const [x, n, f] of [[-46, 1, '#2f7fe0'], [46, 2, '#e8413c']]) { curbCan(x, 46, .95, {color: f}); circ(x, 8, 17, '#fff'); text(n, x, 10, 26, INK); } line([[-9, 4], [9, 4]], '#fff', 7); line([[0, -5], [0, 13]], '#fff', 7); thing('bag', 0, 38, .75, 0, '#3fae52'); }};
 PLACES.spell = {sign: 'SPELL', wide: [.62, .82], tall: [.74, .875], art() { ['a', 'b', 'c'].forEach((q, i) => letterCan((i - 1) * 50, 46, 48, q, ['#1f9c9c', '#8a5bd6', '#e07a1f'][i])); }};
+PLACES.hunt = {sign: 'HUNT', wide: [.62, .37], tall: [.26, .675], art() {
+  rr(-44, -44, 70, 92, 7, '#b67d49'); rr(-37, -34, 56, 76, 3, '#fff'); rr(-24, -51, 30, 13, 4, '#8a93a0'); for (const [y, f] of [[-18, '#3fae52'], [4, '#3fae52'], [26, '#c3ccd6']]) { rr(-12, y - 3, 25, 6, 3, '#c3ccd6'); line([[-31, y], [-26, y + 5], [-18, y - 6]], f, 4); }
+  line([[44, 32], [60, 52]], '#8a5a34', 11); circ(28, 12, 25, '#5b647a'); circ(28, 12, 19, '#d4f1f7'); thing('leaf', 28, 12, .5); }};
 const spot = n => { const p = PLACES[n], q = V.tall ? p.tall : p.wide; return {x: q[0] * V.w, y: q[1] * V.h, s: V.tall ? clamp(V.h / 820, .78, 1.15) : clamp(V.w / 800, .9, 1.25)}; };
-const ORDER_W = ['street', 'park', 'sort', 'dump', 'spell', 'math', 'garage'], ORDER_T = ['street', 'park', 'dump', 'math', 'spell', 'garage', 'sort'];
+const ORDER_W = ['street', 'park', 'hunt', 'sort', 'dump', 'spell', 'math', 'garage'], ORDER_T = ['street', 'park', 'dump', 'math', 'spell', 'garage', 'hunt', 'sort'];
 
 scenes.town = {
   tk: null, to: null, last: 'garage', greeted: false,
@@ -34,7 +37,7 @@ scenes.town = {
     // the road loops past every place
     const pts = (V.tall ? ORDER_T : ORDER_W).map(n => this.door(n)), loop = () => { c.beginPath(); pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2; i ? c.quadraticCurveTo(p.x, p.y, mx, my) : c.moveTo(mx, my); }); c.quadraticCurveTo(pts[0].x, pts[0].y, (pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2); };
     c.lineJoin = c.lineCap = 'round'; loop(); c.strokeStyle = '#e9e2cf'; c.lineWidth = 58; c.stroke(); loop(); c.strokeStyle = '#555a70'; c.lineWidth = 46; c.stroke(); loop(); c.setLineDash([16, 18]); c.strokeStyle = '#ffd23f'; c.lineWidth = 4; c.stroke(); c.setLineDash([]);
-    for (const [x, y, s] of V.tall ? [[.5, .22, .5], [.1, .7, .75], [.42, .69, .65], [.5, .47, .45]] : [[.335, .33, .5], [.665, .33, .55], [.42, .64, .5], [.59, .63, .45]]) tree(x * V.w, y * V.h, s);
+    for (const [x, y, s] of V.tall ? [[.5, .22, .5], [.5, .66, .5], [.5, .47, .45]] : [[.5, .33, .5], [.42, .64, .5], [.59, .63, .45]]) tree(x * V.w, y * V.h, s);
     const all = Object.keys(PLACES).sort((a, b) => spot(a).y - spot(b).y);
     for (const n of all) {
       const p = spot(n), up = this.to?.name === n ? Math.abs(Math.sin(T * 8)) * 6 : Math.sin(T * 2 + p.x) * 1.5;

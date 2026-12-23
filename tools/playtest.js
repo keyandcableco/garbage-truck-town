@@ -52,6 +52,26 @@ window.playSpell = (n = 6) => {
   Object.assign(me, JSON.parse(keep)); const all = new Set(SPELL.flatMap(S => [...S.words, S.last].filter(Boolean))); if (words.size !== all.size && n > 5) bad.push(`only ${words.size} of ${all.size} words seen`);
   return {bad, words: words.size};
 };
+window.playHunt = (n = 12) => {         // whole hunts inside and out, with swaps and moving breaks
+  const bad = [], keep = JSON.stringify(me), seen = new Set(), moves = new Set(), s = scenes.hunt; me.voice = false; me.star = true;
+  const press = id => { const b = buttons().find(b => b.id === id); if (!b) { bad.push(`no ${id} button in ${s.ph}`); return; } if (b.x < 20 || b.x > V.w - 20 || b.y > V.h - 20) bad.push(id + ' is off the screen'); tap(b.x, b.y); };
+  for (const w of ['in', 'out']) for (const k of Object.keys(FINDS[w])) for (const q of [`find_${k}_`, `got_${k}`]) if (!VOICE.at[q]) bad.push('no line ' + q); for (const k in MOVES) if (!VOICE.at['move_' + k]) bad.push('no line move_' + k);
+  for (let i = 0; i < n && bad.length < 6; i++) {
+    me.huntWhere = ['in', 'out', 'turns', 'turns'][i % 4]; me.huntMoves = i % 5 !== 4; go('hunt'); const was = s.where; if (i % 4 < 2 && was !== me.huntWhere) bad.push('wrong place'); let g = 0, breaks = 0; adv(2);
+    if (s.list.length !== 5 || new Set(s.list.map(q => q.k)).size !== 5) bad.push('list ' + s.list.map(q => q.k)); if ((s.ph === 'fetch') !== (was === 'out')) bad.push('grown-up screen');
+    for (const a of s.cards) if (a.x - s.cw / 2 < 0 || a.x + s.cw / 2 > V.w || a.y - s.ch / 2 < 88 || s.ch < 80) bad.push(`card ${JSON.stringify(a)} ${s.ch}`);
+    while (s.ph !== 'end' && g++ < 300) {
+      if (s.ph === 'fetch') press('main'); else if (s.ph === 'move') { moves.add(s.move); breaks++; adv(i % 2 ? 9 : 2); if (MOVES[s.move].n && i % 2 && s.count !== MOVES[s.move].n) bad.push('counted ' + s.count); press('main'); }
+      else if (s.ph === 'look' && !s.fly) { if (g % 3 === 0) press('swap'); const open = s.list.map((q, j) => q.got ? -1 : j).filter(j => j >= 0), j = pick(open), a = s.cards[j]; if (!(Star.box && Math.hypot(a.x - Star.box.x, a.y - Star.box.y) < Star.box.r)) { tap(a.x, a.y); if (s.sel !== j) bad.push('card not chosen'); } seen.add(was + s.list[s.sel].k); adv(.6); const c0 = s.list.filter(q => q.got).length; press('main'); press0(); if (s.list.filter(q => q.got).length !== c0 + 1) bad.push('found counted wrong'); }
+      adv(.4);
+    }
+    if (s.ph !== 'end' || breaks !== (me.huntMoves ? 2 : 0) || new Set(s.list.map(q => q.k)).size !== 5) bad.push(`ended ${s.ph}, ${breaks} breaks, ${s.list.map(q => q.k)}`);
+    adv(3); press('main'); if (s.ph === 'end') bad.push('MORE did nothing');
+  }
+  function press0() { const b = {x: V.w * .67, y: s.sy}; tap(b.x, b.y); }                 // a double tap must not count twice
+  go('huntset'); for (let r = 0; r < 2; r++) for (const b of scene.chips().filter(b => b.set && !b.t.startsWith('‹'))) { if (b.y + b.h / 2 > V.h || b.x - b.w / 2 < 0 || b.x + b.w / 2 > V.w) bad.push('chip off the screen ' + b.t); tap(b.x, b.y); } if (inUse('in').length < 5 || inUse('out').length < 5) bad.push('list too short');
+  for (const k in me) delete me[k]; Object.assign(me, JSON.parse(keep)); return {bad, finds: seen.size, moves: moves.size};
+};
 window.checkFixes = () => {          // what the review of version 2 found, so it stays fixed
   const bad = [], s = scenes.math, deal = k => { go('math'); me.know.fill(0); s.plan = [k, k, k, k, k]; s.step = k; s.deal(); s.layout(); }; me.voice = false;
   deal(0); if (!s.bags.some(b => b.t < 1)) bad.push('counting bags do not fly in');
@@ -67,7 +87,7 @@ window.checkFixes = () => {          // what the review of version 2 found, so i
   return bad;
 };
 window.poke = (n = 2000) => {        // random touches everywhere, several fingers, turning the tablet
-  const errs = [], names = ['town', 'street', 'park', 'sort', 'garage', 'dump', 'math', 'spell', 'night', 'gate', 'grown'], sizes = [[1024, 768], [768, 1024], [390, 760], [844, 390]];
+  const errs = [], names = ['town', 'street', 'park', 'sort', 'garage', 'dump', 'math', 'spell', 'hunt', 'night', 'gate', 'grown', 'huntset'], sizes = [[1024, 768], [768, 1024], [390, 760], [844, 390]];
   const real = [innerWidth, innerHeight], size = (w, h) => { Object.defineProperty(window, 'innerWidth', {value: w, configurable: true}); Object.defineProperty(window, 'innerHeight', {value: h, configurable: true}); fit(); };
   for (let i = 0; i < n; i++) try {
     if (i % 120 === 0) go(names[(i / 120 | 0) % names.length]); if (i % 97 === 0) size(...sizes[Math.random() * 4 | 0]);

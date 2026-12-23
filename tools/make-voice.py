@@ -100,6 +100,29 @@ for w in SHORT + ["sock", "leaf", "dump", "junk"]:
     L |= {f"start_{w}": f"What letter does {w} start with?", f"starts_{w}": f"Yes! {cap(w)} starts with {w[0].upper()}."}
     L |= {f"end_{w}": f"What letter does {w} end with?", f"ends_{w}": f"Yes! {cap(w)} ends with {w[-1].upper()}."}
 
+# ---------- the scavenger hunt: keys as in FINDS and MOVES in js/hunt.js. What to say after "find", and after "you found" if different.
+FINDS = dict(
+    sock="a sock", cup="a cup", box="a box", paper="a piece of paper", spoon="a spoon", shoes="two shoes that match", book="a book",
+    trashcan="a trash can", recyclebin="a recycling bin", crayons="three crayons", red="something red", blue="something blue",
+    round="something round", soft="something soft", leaf="a leaf", sticks="three sticks", rocks="two rocks",
+    flower=("a flower! Just look, don't pick it", "a flower"), tree="a tree", bird=("a bird! You can use your ears, too", "a bird"),
+    cloud=("a cloud! Look way up in the sky", "a cloud"), bug=("a bug! Just look, don't touch", "a bug"), mailbox="a mailbox",
+    litter=("some litter! Don't touch it. Show a grown-up", "some litter! Thanks for helping"), green="something green", brown="something brown", shadow="your shadow",
+)
+for k, v in FINDS.items():
+    ask, got = v if isinstance(v, tuple) else (v, v)
+    L |= {f"find_{k}_": f"Find {ask}!", f"got_{k}": f"You found {got}!"}
+L |= dict(
+    hunt="Scavenger hunt!", huntgo="Let's go on a scavenger hunt! When you find it, press the green button.", huntmore="Here's another hunt!",
+    huntout="This hunt is outside! Go get a grown-up first, and stay with them.", huntswap="Okay, let's try a different one.",
+    huntdone="You found everything! You're a super explorer, Arjun!", huntwash="Now go wash your hands!",
+    move_stomp="Time to move! Stomp your feet, like a big garbage truck!", move_hop="Time to move! Can you hop five times?", move_jump="Time to move! Can you jump three times?",
+    move_squash="Time to move! Squash down small, like crushed trash. Then pop up tall!", move_arms="Time to move! Reach up high, like the truck's big arm!",
+    move_roll="Time to move! Roll your arms around, like truck wheels!", move_circle="Time to move! Turn around slowly, and say beep, beep, beep!",
+    move_tiptoe="Time to move! Tiptoe quietly, like Star the cat!", move_march="Time to move! March, march, march! And stop!", move_wiggle="Time to move! Wiggle like a big bag of trash!",
+    moved1="Great moving!", moved2="Wow, look at you go!", moved3="That was awesome!",
+)
+
 # These came out unclear as a single word ("jar" sounded like "jartle").
 L |= dict(sock="A smelly sock.", jar="A glass jar.", diaper="A baby's diaper.", bag="A trash bag.")
 

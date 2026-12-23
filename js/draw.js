@@ -69,6 +69,7 @@ const ICONS = {
   crush(r) { rr(-r, -r * .7, r * .4, r * 1.4, 4, '#fff'); rr(r * .6, -r * .7, r * .4, r * 1.4, 4, '#fff'); for (const k of [-1, 1]) poly([[k * r * .45, -r * .3], [k * r * .1, 0], [k * r * .45, r * .3]], '#fff', '#fff', 3); },
   dump(r) { poly([[-r * .9, -r * .1], [r * .7, -r * .9], [r, -r * .3], [-r * .6, r * .5]], '#fff', '#fff', 4); circ(-r * .5, r * .8, r * .2, '#fff'); circ(-r * .95, r * .75, r * .15, '#fff'); circ(-r * .75, r * .45, r * .17, '#fff'); },
   again(r) { c.beginPath(); c.arc(0, 0, r * .75, .5, 5.4); c.strokeStyle = '#fff'; c.lineWidth = 9; c.lineCap = 'round'; c.stroke(); poly([[r * .2, -r * .75], [r * 1.05, -r * .95], [r * .8, -r * .1]], '#fff', '#fff', 3); },
+  check(r) { line([[-r * .8, r * .05], [-r * .25, r * .65], [r * .85, -r * .6]], '#fff', r * .42); },
   wind(r) { for (const [y, l] of [[-.5, .5], [0, 1], [.5, .6]]) line([[-r, y * r], [l * r, y * r]], '#fff', 8); },
   moon(r) { c.beginPath(); c.arc(0, 0, r, .6, 5.2); c.arc(r * .5, -r * .15, r * .8, 4.6, 1.1, true); c.closePath(); c.fillStyle = '#ffe9a0'; c.fill(); },
   sun(r) { for (let i = 0; i < 8; i++) { const a = i * TAU / 8; line([[Math.cos(a) * r * .8, Math.sin(a) * r * .8], [Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1]], '#fff', 6); } circ(0, 0, r * .6, '#fff'); },
@@ -144,14 +145,18 @@ function curbCan(x, y, s, {color = '#2f6fb8', num, lid = 0, rot = 0, full = fals
 }
 
 // ---------- the kid: hard hat and safety vest. Origin is between the feet; stands about 130 tall.
-function kid(x, y, s, {walk = 0, dir = 1, reach = 0, bag = 0, wave = false, hold} = {}) {
+function kid(x, y, s, {walk = 0, dir = 1, reach = 0, bag = 0, wave = false, hold, free = false, both = false, roll} = {}) {     // free: nothing in his hands
   c.save(); c.translate(x, y); oval(0, 0, 34 * s, 9 * s, '#0002'); c.scale(s * dir, s);
   const a = Math.sin(walk) * 11, bob = Math.abs(Math.cos(walk)) * 3 * (walk ? 1 : 0), skin = '#a86b42', vest = '#ff8a1f';
   for (const k of [-1, 1]) { line([[k * 8, -38], [k * 8 + a * k, -8]], '#345a9c', 14); rr(k * 8 + a * k - 9, -11, 24, 11, 5, '#5a3a22'); }
   c.translate(0, -bob); c.rotate(reach * .18);
   if (bag) { const r = 13 + bag * 3; line([[-14, -72], [-30, -56]], '#4a4f66', 6); oval(-34, -46 + r * .3, r, r * 1.12, '#4a4f66'); oval(-38, -52, r * .22, r * .5, '#ffffff33', .4); }
   rr(-20, -82, 40, 48, 12, '#4bb4d8'); rr(-20, -82, 40, 46, 12, vest); rr(-20, -58, 40, 7, 0, '#fff27a'); rr(-14, -82, 7, 46, 2, '#fff27a'); rr(7, -82, 7, 46, 2, '#fff27a'); rr(-3, -82, 6, 46, 0, '#4bb4d8');
-  if (wave) { line([[17, -74], [34, -92 + Math.sin(T * 9) * 3], [36 + Math.sin(T * 9) * 7, -116]], '#4bb4d8', 10); circ(36 + Math.sin(T * 9) * 7, -120, 8, skin); }
+  const limb = (...p) => { line(p, '#4bb4d8', 11); circ(...p[p.length - 1], 8, skin); };
+  if (roll != null) for (const k of [1, -1]) limb([k * 17, -72], [k * 27, -54], [k * 6 + Math.cos(roll) * 9 * k, -58 + Math.sin(roll) * 11 * k]);
+  else if (both) for (const k of [1, -1]) limb([k * 17, -74], [k * 33, -94], [k * 33, -120 + Math.sin(T * 6) * 3]);
+  else if (free && !wave) for (const k of [1, -1]) limb([k * 17, -72], [k * 31, -58 + a * .4 * k], [k * 30, -42 + a * k * .7]);
+  else if (wave) { line([[17, -74], [34, -92 + Math.sin(T * 9) * 3], [36 + Math.sin(T * 9) * 7, -116]], '#4bb4d8', 10); circ(36 + Math.sin(T * 9) * 7, -120, 8, skin); }
   else { const hx = 34 + reach * 8, hy = -56 + reach * 26; line([[17, -72], [hx, hy]], '#4bb4d8', 11); line([[hx, hy], [hx + 22, hy + 26 + reach * 6]], '#8a93a0', 5); line([[hx + 16, hy + 32 + reach * 6], [hx + 22, hy + 26 + reach * 6], [hx + 30, hy + 30 + reach * 6]], '#e8413c', 5); circ(hx, hy, 8, skin); if (hold) thing(hold, hx + 24, hy + 44 + reach * 6, .6); }
   circ(0, -102, 23, skin); circ(-21, -101, 5, skin); oval(2, -112, 23, 14, '#2a1a14');
   circ(2, -101, 22, skin); circ(9, -103, 3.4, INK); circ(-6, -103, 3.4, INK); c.beginPath(); c.arc(2, -97, 8, .25, 2.9); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); circ(15, -95, 4, '#d4835a88'); circ(-12, -95, 4, '#d4835a88');

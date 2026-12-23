@@ -34,12 +34,14 @@ const me = {paint: 'orange', wheel: 0, number: 4, sticker: 'star', horn: 0, mud:
   letters: 'mix', voice: true, sounds: true, star: true,               // set in the grown-ups' menu
   order: 'steps', on: Array(12).fill(true), know: Array(12).fill(0), seen: Array(12).fill(0)};      // maths: steps in use, how well each is known (2 is well), when each last came up
 for (const k of ['On', 'Know', 'Seen']) me['spell' + k] = Array(8).fill(k === 'On' ? true : 0);       // the same three for spelling
+me.huntWhere = 'in'; me.huntTurn = 1; me.huntMoves = true; me.huntSkip = [];      // the scavenger hunt: in, out or turns; what a grown-up took off the lists
 const LISTS = {on: 12, know: 12, seen: 12, spellOn: 8, spellKnow: 8, spellSeen: 8};
 try {
   const m = JSON.parse(localStorage.getItem(SAVE)) || {};
   for (const k in me) if (typeof m[k] === typeof me[k]) me[k] = m[k];
 } catch { /* a fresh truck is fine */ }
 for (const k in LISTS) { const flag = /on$/i.test(k); if (!Array.isArray(me[k]) || me[k].length !== LISTS[k] || me[k].some(v => typeof v !== (flag ? 'boolean' : 'number'))) me[k] = Array(LISTS[k]).fill(flag ? true : 0); }
+if (!Array.isArray(me.huntSkip)) me.huntSkip = [];
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(me)); } catch { /* private window */ } };
 
 // ---------- sound
@@ -153,6 +155,7 @@ function motor(speed) {          // engine hum: 0 is off
 let scene = null, sceneName = '', T = 0, idle = 0, fade = 0;
 const scenes = {}, ptrs = new Map();
 function go(name) {
+  if (sceneName !== name) scene?.leave?.();
   hush(); wanted = null; motor(0); fx.length = 0; idle = 0; fade = 1; ptrs.clear();
   scene = scenes[name]; sceneName = name; scene.enter?.(); scene.layout?.();
 }
@@ -197,7 +200,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', () => keys.clear());
 addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hush(); ac?.suspend(); letGo(); } else ac?.resume().catch(() => {});
+  if (document.hidden) { hush(); ac?.suspend(); letGo(); } else { ac?.resume().catch(() => {}); if (sceneName === 'hunt') stayAwake(true); }
 });
 
 // ---------- little flying bits: sparkles, bubbles, puffs, leaves

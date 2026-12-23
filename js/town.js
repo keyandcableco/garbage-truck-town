@@ -14,13 +14,15 @@ const ORDER_W = ['street', 'park', 'sort', 'dump', 'math', 'garage'], ORDER_T = 
 
 scenes.town = {
   tk: null, to: null, last: 'garage', greeted: false,
-  enter() { this.to = null; this.tk = null; if (!this.greeted) { this.greeted = true; say('hi'); } },
+  enter() { this.to = null; this.tk = null; this.hold = 0; if (!this.greeted) { this.greeted = true; say('hi'); } },
   door(n) { const p = spot(n); return {x: p.x, y: p.y + 66 * p.s}; },
   layout() { this.tk = {...this.door(this.last), flip: false, roll: 0}; this.pet = {x: this.tk.x + (this.tk.x > V.w / 2 ? -88 : 88), y: this.tk.y + 14, dir: this.tk.x > V.w / 2 ? 1 : -1}; if (this.to) this.to = this.to.name ? {...this.door(this.to.name), name: this.to.name} : null; },
   buttons() { return this.to ? [] : [GROWN, {id: 'bed', x: V.w - 50, y: 50, r: 34, icon: 'moon', color: '#3c4a86', down: () => go('night')}]; },
   down(p) {
-    if (this.to || petAt(p)) return;
-    for (const n in PLACES) { const q = spot(n); if (Math.abs(p.x - q.x) < 100 * q.s && Math.abs(p.y - q.y) < 92 * q.s) { this.to = {...this.door(n), name: n}; say(n); sfx.horn(); this.wait = .15; return; } }
+    if (this.to) return;
+    const near = (n, w, h) => { const q = spot(n); return Math.abs(p.x - q.x) < w * q.s && Math.abs(p.y - q.y) < h * q.s; };
+    if (!Object.keys(PLACES).some(n => near(n, 66, 92)) && petAt(p)) return;        // Star waits beside a place, not in front of it
+    for (const n in PLACES) { if (near(n, 100, 92)) { this.to = {...this.door(n), name: n}; say(n); sfx.horn(); this.wait = .15; return; } }
     burst(p.x, p.y, 5); sfx.pop();
   },
   draw(dt) {

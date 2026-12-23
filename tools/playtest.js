@@ -9,7 +9,7 @@ window.tapAt = tap;
 function truth() {
   const s = scenes.math, p = s.p, at = v => s.bags.filter(b => b.at === v).length;
   return {count: () => at(0), put: () => at(0), take: () => at(0), share: () => at(0), fill: () => [0, 1, 2, 3, 4].reduce((n, j) => n + at(j), 0), pack: () => s.cans.filter((_, j) => at(j)).length,
-    more: () => at(0) - p.a, gone: () => at('truck'), start: () => at(0) - p.b, letter: () => p.miss ? at(1) - at(0) : at(1) - at(0)}[p.kind]();
+    more: () => at(0) - p.a, gone: () => at('truck'), start: () => at(0) - p.b, letter: () => at(1) - at(0)}[p.kind]();
 }
 const sum = q => q.reduce((n, v, i) => i === 0 ? v : typeof v === 'number' ? (q[i - 1] === '+' ? n + v : q[i - 1] === '−' ? n - v : q[i - 1] === '×' ? n * v : n / v) : n, 0);
 function balanced(eq, ans) { const e = eq.map(v => v === '?' || v === 'n' ? ans : v), i = e.indexOf('='); return i < 0 || sum(e.slice(0, i)) === sum(e.slice(i + 1)); }
@@ -33,6 +33,20 @@ window.playMath = (n = 60) => {      // every step, with 0, 1 or 2 misses, then 
   const bad = [], keep = JSON.stringify(me), kinds = {}; me.voice = false; if (sceneName !== 'math') go('math');
   for (let i = 0; i < n; i++) for (let k = 0; k < 12; k++) { me.know.fill(i % 3); scene.plan = [k, k, k, k, k]; scene.step = k; scene.n = 0; scene.misses = 0; scene.deal(); kinds[scene.p.kind] = (kinds[scene.p.kind] || 0) + 1; playProblem(i % 3, bad); if (bad.length > 5) return bad; }
   Object.assign(me, JSON.parse(keep)); return {bad, kinds};
+};
+window.checkFixes = () => {          // what the review of version 2 found, so it stays fixed
+  const bad = [], s = scenes.math, deal = k => { go('math'); me.know.fill(0); s.plan = [k, k, k, k, k]; s.step = k; s.deal(); s.layout(); }; me.voice = false;
+  deal(0); if (!s.bags.some(b => b.t < 1)) bad.push('counting bags do not fly in');
+  deal(5); const p = s.p, want = p.n / p.k, can = j => tap(s.cans[j].x, s.base - 40);
+  for (let i = 0; i < p.n; i++) { can(0); adv(.1); } adv(3); if (s.ph !== 'do' || s.inside(0).length !== want) bad.push('uneven share did not bounce');
+  for (let i = 0; i < 5; i++) { can(0); adv(.1); } if (s.inside(0).length !== want || !s.wave) bad.push('a full can took more');
+  for (let g = 0; g < 30 && s.ph === 'do'; g++) { can(s.cans.findIndex((_, j) => s.inside(j).length < want)); adv(.2); } adv(3); if (s.ph !== 'ask') bad.push('share never asked: ' + s.ph);
+  const wrong = () => { const b = s.cardBox(s.cards.findIndex(v => v !== p.ans)); tap(b.x, b.y); for (let g = 0; g < 300 && (s.ph !== 'ask' || s.t < .4); g++) adv(.1); };
+  wrong(); if (s.tell) bad.push('one wrong card gives the answer away'); wrong(); if (!s.tell) bad.push('two wrong cards should show the answer');
+  for (const k of [4, 5, 9]) { deal(k); for (let g = 0; g < 20 && s.p.k < 2; g++) s.deal(); adv(.3); const n = s.loose.length; tap(Star.box.x, Star.box.y); if (s.loose.length !== n || Star.joy <= 0) bad.push('petting moved a bag, step ' + k); Star.joy = 0; }
+  for (const n of Object.keys(PLACES)) { scenes.town.last = n; go('town'); adv(.2); const q = spot(n); tap(q.x, q.y); if (scenes.town.to?.name !== n) bad.push('middle of ' + n + ' does not go'); go('town'); adv(.2); Star.joy = 0; tap(Star.box.x, Star.box.y); if (scenes.town.to || !Star.joy) bad.push('cannot pet at ' + n); }
+  scenes.town.hold = .5; go('park'); go('town'); if (scenes.town.hold) bad.push('gear still held');
+  return bad;
 };
 window.poke = (n = 2000) => {        // random touches everywhere, several fingers, turning the tablet
   const errs = [], names = ['town', 'street', 'park', 'sort', 'garage', 'dump', 'math', 'night', 'gate', 'grown'], sizes = [[1024, 768], [768, 1024], [390, 760], [844, 390]];

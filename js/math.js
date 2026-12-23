@@ -62,7 +62,7 @@ scenes.math = {
   deal() {
     const step = this.plan[this.n]; let p, tries = 0;
     do p = PROBLEM[step](me.know[step] >= 1 && this.misses < 2); while (JSON.stringify(p) === this.before && tries++ < 6);
-    this.before = JSON.stringify(p); this.p = p; p.step = step; p.k = p.k || 1; p.miss = 0;
+    this.before = JSON.stringify(p); this.p = p; p.step = step; p.k = p.k || 1; p.miss = p.wrong = 0;
     this.bags = []; this.cards = []; this.tell = false; this.t = 0; this.cover = this.shut = 0; this.seq = null; this.lines = FIRST[p.kind]?.(p) || []; this.left = 0; this.pays = this.solved = false; this.sneak = 0; this.layout();
     const put = (n, at, col) => { for (let i = 0; i < n; i++) this.bags.push({at, col, t: 1, wait: 0}); };
     const A = '#2f7fe0', B = '#ff8a1f';
@@ -84,7 +84,7 @@ scenes.math = {
     const w = k === 1 ? 236 : Math.min(172, (V.w - 20) / k - 10), h = k === 1 ? 236 : k > 3 ? 168 : 196, cols = k === 1 ? 5 : k <= 3 ? 3 : 2, cell = Math.min(k === 1 ? 42 : 44, (w - 22) / cols);
     const mid = k === 1 ? (t ? Math.max(140, V.w * .34) : V.w * .4) : V.w / 2;
     this.cans = Array.from({length: k}, (_, j) => ({x: mid + (j - (k - 1) / 2) * (w + 10), w, h, cols, cell}));
-    for (const b of this.bags) b.t = 1;
+    for (const b of this.bags) if (b.t) b.t = 1;            // the ones not yet off the ground still get to fly
   },
   inside(j) { return this.bags.filter(b => b.at === j); },
   get loose() { return this.bags.filter(b => b.at === 'loose'); },
@@ -104,6 +104,7 @@ scenes.math = {
   // ---------- touches
   down(p) {
     if (this.ph === 'ask') { const k = this.cardAt(p); if (k >= 0) { this.choose(this.cards[k]); return; } }
+    if (this.p.k > 1 && this.ph !== 'end' && p.y < this.base && petAt(p)) return;       // she sits on a can: a pat is not a tap on it
     if (this.ph === 'do' && this.act(p)) return;
     if (petAt(p)) return;
     sfx.pop(); burst(p.x, p.y, 3);
@@ -120,6 +121,9 @@ scenes.math = {
     if (j < 0) { if (p.y > this.base + 14) { this.nudge = .8; sfx.tap(); return true; } return false; }
     if (P.kind === 'fill') { if (this.inside(j).length) { sfx.boing(); return true; } L.slice(0, P.m).forEach((b, i) => this.send(b, j, i * .1)); sfx.tap(); this.moved(); return true; }
     if (P.kind === 'pack') { if (this.inside(j).length) { sfx.boing(); return true; } L.slice(0, P.m).forEach((b, i) => this.send(b, j, i * .1)); sfx.tap(); this.left -= P.m - 1; this.moved(); return true; }
+    if (P.kind === 'share' && P.miss && this.inside(j).length >= P.n / P.k) {      // he has seen it bounce once; now the cans that need more wave
+      sfx.boing(); this.wave = 1; return true;
+    }
     if (P.kind === 'split' && L.length === 1 && !this.inside(1 - j).length) { sfx.boing(); this.nudge = .8; return true; }       // each can needs at least one
     this.send(L[0], j); sfx.tap(); this.moved(); return true;
   },
@@ -144,7 +148,7 @@ scenes.math = {
   choose(v) {
     const P = this.p; if (this.t < .3) return;                       // a finger still on its way from the last thing
     if (v === P.ans) { this.right(FACT(P)); return; }
-    P.miss++; sfx.boing(); this.bad = v; this.badT = .5; this.ph = 'count'; this.t = 0; this.shut = 0;
+    P.miss++; P.wrong++; sfx.boing(); this.bad = v; this.badT = .5; this.ph = 'count'; this.t = 0; this.shut = 0;
     for (const o of [...this.bags, ...this.cans]) o.mark = 0;
     const all = j => this.inside(j); let list = [];
     if (['count', 'put', 'take'].includes(P.kind)) list = all(0); if (P.kind === 'share') list = all(0); if (P.kind === 'fill') list = this.cans.flatMap((_, j) => all(j));
@@ -167,7 +171,7 @@ scenes.math = {
       say(`n${S.i}`); sfx.tap(); S.at = this.t + .85; return;
     }
     if (this.t < S.at + .3) return;
-    this.tell = P.miss > 1; this.ph = 'ask'; this.t = 0; this.lines = Q[P.kind](P).slice(-1); say(...(this.tell ? [`itis${P.ans}`] : this.lines));
+    this.tell = P.wrong > 1; this.ph = 'ask'; this.t = 0; this.lines = Q[P.kind](P).slice(-1); say(...(this.tell ? [`itis${P.ans}`] : this.lines));
   },
   right(fact) {
     const P = this.p; this.ph = 'right'; this.t = 0; this.shut = 0; this.solved = true; sfx.chime(); burst(V.w / 2, this.barY + 40, 18, {v: 260}); Star.joy = Math.max(Star.joy, 1.1);
@@ -182,10 +186,9 @@ scenes.math = {
     save(); this.ph = 'end'; this.bye = 0; this.lines = []; say('mathdone'); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340});
   },
   run(dt) {
-    this.t += this.ph === 'count' ? 0 : dt; this.cover += clamp(this.shut - this.cover, -dt * 2.6, dt * 2.6); this.nudge = Math.max(0, (this.nudge || 0) - dt); this.badT = Math.max(0, (this.badT || 0) - dt);
+    this.t += this.ph === 'count' ? 0 : dt; this.cover += clamp(this.shut - this.cover, -dt * 2.6, dt * 2.6); this.nudge = Math.max(0, (this.nudge || 0) - dt); this.badT = Math.max(0, (this.badT || 0) - dt); this.wave = Math.max(0, (this.wave || 0) - dt);
     const P = this.p, flying = this.bags.some(b => b.t < 1);
-    if (this.ph === 'watch' && P.kind === 'count' && !flying && this.t > .5) this.ask();
-    else if (this.ph === 'watch' && P.kind === 'letter' && this.t > .4) this.ask();
+    if (this.ph === 'watch' && (P.kind === 'count' || P.kind === 'letter')) { if (!flying && this.t > .5 && !(talking() && this.t < 5)) this.ask(); }
     else if (this.ph === 'watch' && (P.kind === 'more' || P.kind === 'gone')) {      // the lid comes down, and some go in or out unseen
       if (this.t > 1.6) this.shut = 1;
       if (this.t > 2.6 && !this.pays && !(talking() && this.t < 6)) { this.pays = true; if (P.kind === 'more') { for (let i = 0; i < P.ans; i++) this.bags.push({at: 0, col: '#ff8a1f', t: 1, wait: 0}); } else this.inside(0).slice(P.c).forEach(b => { b.at = 'truck'; b.col = '#ff8a1f'; }); this.sneak = 1; sfx.rustle(); }
@@ -212,7 +215,7 @@ scenes.math = {
   },
   bag(b, x, y, s) { thing('bag', x, y, s * (b.mark ? 1.1 : 1), 0, b.col); if (b.mark) { circ(x, y + 3 * s, 14 * s + 2, '#fff'); text(b.mark, x, y + 4 * s, 20 * s + 3, INK, {raw: true}); } },
   can(q, j) {
-    const y = this.base, w = q.w, h = q.h, col = ['#1f9c9c', '#8a5bd6', '#2f6fb8', '#c0504a', '#3a8a4a'][j], P = this.p;
+    const needs = this.wave > 0 && this.inside(j).length < this.p.n / this.p.k, y = this.base - (needs ? Math.abs(Math.sin(T * 9)) * 12 : 0), w = q.w, h = q.h, col = ['#1f9c9c', '#8a5bd6', '#2f6fb8', '#c0504a', '#3a8a4a'][j], P = this.p;
     oval(q.x, y + 3, w * .54, 9, '#0002'); poly([[q.x - w / 2, y - h], [q.x + w / 2, y - h], [q.x + w * .46, y], [q.x - w * .46, y]], col, col, 6); rr(q.x - w / 2 - 6, y - h - 12, w + 12, 16, 7, shade(col, -.25));
     const L = q.x - w / 2 + 9, W = w - 18, top = y - h + 14, H = h - 28; c.save(); c.beginPath(); c.roundRect(L, top, W, H, 9); c.clip(); c.fillStyle = '#eef6f8'; c.fill();
     for (const b of this.inside(j)) if (b.t >= 1) { const e = this.spot(b); this.bag(b, e.x, e.y, e.s); }

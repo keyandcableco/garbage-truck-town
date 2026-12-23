@@ -13,7 +13,7 @@ vm.runInContext(src + '\nstart();\n' + fs.readFileSync(root + 'tools/playtest.js
   window.sizes = [[1024, 768], [768, 1024], [390, 760], [844, 390]]; window.spoken = new Set(); const say0 = say; say = (...k) => { k.forEach(x => spoken.add(x)); };
   window.missing = () => [...spoken].filter(k => !VOICE.at[k]);`, ctx);
 const rounds = +(process.argv[2] || 60), touches = +(process.argv[3] || 6000); let failed = false;
-for (const [w, h] of win.sizes) { win.innerWidth = w; win.innerHeight = h; vm.runInContext('fit()', ctx); const r = vm.runInContext(`playMath(${rounds})`, ctx); if (!r.kinds || r.bad.length) failed = true; console.log(`math ${w}x${h}`, JSON.stringify(r)); }
+for (const [w, h] of win.sizes) { win.innerWidth = w; win.innerHeight = h; vm.runInContext('fit()', ctx); const r = vm.runInContext(`playMath(${rounds})`, ctx); if (!r.kinds || r.bad.length) failed = true; console.log(`math ${w}x${h}`, JSON.stringify(r)); const f = vm.runInContext('checkFixes()', ctx); if (f.length) failed = true; console.log('  review fixes', JSON.stringify(f)); }
 // how a child who is always right, usually right, or guessing moves through the steps
 for (const p of [1, .85, .33]) console.log('right first try', p, vm.runInContext(`(() => { me.know.fill(0); me.seen.fill(0); go('math'); const path = []; let n = 0; while (path.length < 40 && me.know.some(v => v < 2)) { const s = scene.step; let g = 0; while (scene.ph !== 'end' && g++ < 9) playProblem(Math.random() < ${p} ? 0 : 1); path.push(s + 1); scene.begin(); } return path.join(' ') + ' | known ' + me.know; })()`, ctx));
 const errs = vm.runInContext(`poke(${touches})`, ctx); if (errs.length) failed = true; console.log('random touches', touches, JSON.stringify(errs));

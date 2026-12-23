@@ -155,7 +155,7 @@ function motor(speed) {          // engine hum: 0 is off
 let scene = null, sceneName = '', T = 0, idle = 0, fade = 0;
 const scenes = {}, ptrs = new Map();
 function go(name) {
-  if (sceneName !== name) scene?.leave?.();
+  if (sceneName !== name) scene?.onLeave?.();
   hush(); wanted = null; motor(0); fx.length = 0; idle = 0; fade = 1; ptrs.clear();
   scene = scenes[name]; sceneName = name; scene.enter?.(); scene.layout?.();
 }

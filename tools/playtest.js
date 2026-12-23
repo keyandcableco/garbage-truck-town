@@ -61,7 +61,8 @@ window.playHunt = (n = 12) => {         // whole hunts inside and out, with swap
     if (s.list.length !== 5 || new Set(s.list.map(q => q.k)).size !== 5) bad.push('list ' + s.list.map(q => q.k)); if ((s.ph === 'fetch') !== (was === 'out')) bad.push('grown-up screen');
     for (const a of s.cards) if (a.x - s.cw / 2 < 0 || a.x + s.cw / 2 > V.w || a.y - s.ch / 2 < 88 || s.ch < 80) bad.push(`card ${JSON.stringify(a)} ${s.ch}`);
     while (s.ph !== 'end' && g++ < 300) {
-      if (s.ph === 'fetch') press('main'); else if (s.ph === 'move') { moves.add(s.move); breaks++; adv(i % 2 ? 9 : 2); if (MOVES[s.move].n && i % 2 && s.count !== MOVES[s.move].n) bad.push('counted ' + s.count); press('main'); }
+      for (const t of ['pointerdown', 'pointermove', 'pointerup']) cv.dispatchEvent(new PointerEvent(t, {pointerId: 7, clientX: 4, clientY: (V.h - 4) * V.s}));       // a finger dragged across the edge
+      if (s.ph === 'fetch') press('main'); else if (s.ph === 'move') { moves.add(s.stunt); breaks++; adv(i % 2 ? 9 : 2); if (MOVES[s.stunt].n && i % 2 && s.count !== MOVES[s.stunt].n) bad.push('counted ' + s.count); press('main'); }
       else if (s.ph === 'look' && !s.fly) { if (g % 3 === 0) press('swap'); const open = s.list.map((q, j) => q.got ? -1 : j).filter(j => j >= 0), j = pick(open), a = s.cards[j]; if (!(Star.box && Math.hypot(a.x - Star.box.x, a.y - Star.box.y) < Star.box.r)) { tap(a.x, a.y); if (s.sel !== j) bad.push('card not chosen'); } seen.add(was + s.list[s.sel].k); adv(.6); const c0 = s.list.filter(q => q.got).length; press('main'); press0(); if (s.list.filter(q => q.got).length !== c0 + 1) bad.push('found counted wrong'); }
       adv(.4);
     }
@@ -83,6 +84,8 @@ window.checkFixes = () => {          // what the review of version 2 found, so i
   wrong(); if (s.tell) bad.push('one wrong card gives the answer away'); wrong(); if (!s.tell) bad.push('two wrong cards should show the answer');
   for (const k of [4, 5, 9]) { deal(k); for (let g = 0; g < 20 && s.p.k < 2; g++) s.deal(); adv(.3); const n = s.loose.length; tap(Star.box.x, Star.box.y); if (s.loose.length !== n || Star.joy <= 0) bad.push('petting moved a bag, step ' + k); Star.joy = 0; }
   for (const n of Object.keys(PLACES)) { scenes.town.last = n; go('town'); adv(.2); const q = spot(n); tap(q.x, q.y); if (scenes.town.to?.name !== n) bad.push('middle of ' + n + ' does not go'); for (const dy of [-92, -76, -60, 40]) { go('town'); adv(.2); tap(q.x, q.y + dy * q.s * .98); if (scenes.town.to?.name !== n) bad.push(`${n} at ${dy} goes to ${scenes.town.to?.name}`); } go('town'); adv(.2); Star.joy = 0; tap(Star.box.x, Star.box.y); if (scenes.town.to || !Star.joy) bad.push('cannot pet at ' + n); }
+  for (const n in scenes) for (const k of ['enter', 'layout', 'buttons', 'draw', 'over', 'hint', 'down', 'move', 'up', 'cancel', 'onLeave']) if (scenes[n][k] !== undefined && typeof scenes[n][k] !== 'function') bad.push(`${n}.${k} was overwritten`);
+  for (const n of Object.keys(PLACES)) { go(n); adv(3); tap(HOME.x, HOME.y); if (sceneName !== 'town') { bad.push('HOME does not leave ' + n); scene = null; go('town'); } }
   scenes.town.hold = .5; go('park'); go('town'); if (scenes.town.hold) bad.push('gear still held');
   return bad;
 };

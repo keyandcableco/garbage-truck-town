@@ -59,7 +59,7 @@ const stayAwake = on => {
 
 scenes.hunt = {
   enter() { this.begin(true); stayAwake(true); },
-  leave() { stayAwake(false); },
+  onLeave() { stayAwake(false); },
   begin(first) {
     this.where = me.huntWhere === 'turns' ? (me.huntTurn = 1 - me.huntTurn) ? 'in' : 'out' : me.huntWhere === 'out' ? 'out' : 'in'; save();
     const all = shuffle(inUse(this.where)), old = this.before || [];
@@ -96,7 +96,7 @@ scenes.hunt = {
   after() {
     const n = this.list.filter(q => q.got).length;
     if (n === this.list.length) { this.ph = 'end'; this.bye = 0; this.lines = []; say('huntdone', ...this.where === 'out' ? ['huntwash'] : []); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340}); return; }
-    if ((n === 2 || n === 4) && this.moves.length) { this.move = this.moves.shift(); this.ph = 'move'; this.t = 0; this.count = 0; this.beat = -1; this.lines = [`move_${this.move}`]; say(...this.lines); return; }
+    if ((n === 2 || n === 4) && this.moves.length) { this.stunt = this.moves.shift(); this.ph = 'move'; this.t = 0; this.count = 0; this.beat = -1; this.lines = [`move_${this.stunt}`]; say(...this.lines); return; }
     this.look();
   },
   look() { this.sel = this.list.findIndex(q => !q.got); this.ph = 'look'; this.t = 0; this.lines = this.line(); say(...this.lines); },
@@ -120,7 +120,7 @@ scenes.hunt = {
     else if (this.ph === 'glad2' && this.t > .9 && !(talking() && this.t < 4)) this.look();
     else if (this.ph === 'end') this.bye += dt;
     else if (this.ph === 'move') {
-      const M = MOVES[this.move];
+      const M = MOVES[this.stunt];
       if (M.n) {                       // once the asking is over, one hop to each number
         if (this.beat < 0) { if (this.t > 1 && !(talking() && this.t < 5)) this.beat = 0; }
         else if (this.count < M.n || this.beat < 1) { this.beat += dt * 1.15; if (this.count === 0 || this.beat >= 1) { if (this.count < M.n) { this.beat = 0; this.count++; say(`n${this.count}`); sfx.pop(); } } }
@@ -144,17 +144,17 @@ scenes.hunt = {
     cat(V.tall ? 44 : this.truckX - 190, y + 4, V.tall ? .8 : 1, {dir: 1, look: .5});
   },
   drawMove() {
-    const y = this.base, M = MOVES[this.move], done = this.ph === 'glad2', h = M.n && this.beat >= 0 && this.count ? Math.sin(clamp(this.beat / .8) * Math.PI) : 0, q = done ? {both: true, up: Math.abs(Math.sin(this.t * 9)) * 24} : M.pose(this.t, h), k = Math.min(2.1, (y - 175) / 145), x = V.w / 2 + (q.side || 0);
+    const y = this.base, M = MOVES[this.stunt], done = this.ph === 'glad2', h = M.n && this.beat >= 0 && this.count ? Math.sin(clamp(this.beat / .8) * Math.PI) : 0, q = done ? {both: true, up: Math.abs(Math.sin(this.t * 9)) * 24} : M.pose(this.t, h), k = Math.min(2.1, (y - 175) / 145), x = V.w / 2 + (q.side || 0);
     c.save(); c.translate(x, y + 6 + (q.shake || 0)); oval(0, 0, 40 * k, 10 * k, '#0002'); c.translate(0, -(q.up || 0)); c.rotate(q.lean || 0); const wide = q.wide ?? 1; c.scale(Math.abs(wide) < .12 ? .12 * (wide < 0 ? -1 : 1) : wide, q.tall || 1);
     kid(0, 0, k, {walk: q.walk || 0, free: true, both: q.both, roll: q.roll, dir: q.dir || 1}); c.restore();
     if (q.wheels) for (const s of [-1, 1]) { c.save(); c.translate(x + s * 84 * k, y - 104 * k); c.rotate(this.t * 5); circ(0, 0, 25 * k, INK); circ(0, 0, 14 * k, '#c3ccd6'); for (let i = 0; i < 5; i++) circ(Math.cos(i * TAU / 5) * 9 * k, Math.sin(i * TAU / 5) * 9 * k, 2.6 * k, INK); c.restore(); }
     if (q.stop) { const r = 38, sx = x + 78 * k, sy = y - 100 * k; rr(sx - 4, sy, 8, y - sy, 2, '#8a93a0'); poly(Array.from({length: 8}, (_, i) => [sx + Math.cos((i + .5) * TAU / 8) * r, sy + Math.sin((i + .5) * TAU / 8) * r]), '#e8413c', '#fff', 4); text('STOP', sx, sy + 2, 24, '#fff', {raw: true}); }
     if (M.n && this.count && !done) text(this.count, Math.min(x + 95 * k, V.w - 44), y - 90 * k - h * 12, 92, '#fff', {line: INK, lw: 9});
-    cat(V.w / 2 - 105 * k, y + 8, 1.05, {pose: this.move === 'tiptoe' ? 'walk' : 'sit', dir: 1, step: this.t * 40, look: .6});
+    cat(V.w / 2 - 105 * k, y + 8, 1.05, {pose: this.stunt === 'tiptoe' ? 'walk' : 'sit', dir: 1, step: this.t * 40, look: .6});
   },
   over() {
     if (this.ph === 'end') return;
-    if (this.ph === 'move' || this.ph === 'glad2') { roadSign(MOVES[this.move].word, V.w / 2, 50, V.w - 190, 60, '#2f6fb8'); return; }
+    if (this.ph === 'move' || this.ph === 'glad2') { roadSign(MOVES[this.stunt].word, V.w / 2, 50, V.w - 190, 60, '#2f6fb8'); return; }
     if (this.ph === 'fetch') { roadSign('GET A GROWN-UP!', V.w / 2, 50, V.w - 190, 60, '#c0504a'); return; }
     roadSign(this.where === 'out' ? 'OUTSIDE HUNT' : 'INSIDE HUNT', V.w / 2, 46, Math.min(330, V.w - 190), 54, this.where === 'out' ? '#1f7a4d' : '#8a5bd6');
     this.list.forEach((q, i) => {

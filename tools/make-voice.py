@@ -27,8 +27,8 @@ for w in "can cup box bag lid jug sock bottle newspaper jar diaper leaf".split()
 L |= dict(
     peel="Banana peel.", core="Apple core.", chips="Chip bag.",
     street="Street!", park="Park!", sort="Sort!", garage="Garage!", dump="Dump!",
-    paint="Paint!", wheels="Wheels!", number="Number!", sticker="Sticker!", horn="Horn!", wash="Wash!", mud="Mud! Splat!",
-    star="Star!", dino="Dinosaur!", banana="Banana!", heart="Heart!", bolt="Lightning!",
+    paint="Paint!", wheels="Wheels!", number="Number!", sticker="Sticker!", horn="Honk the horn!", wash="Wash the truck!", mud="Mud! Splat!",
+    star="Star!", dino="A dinosaur!", banana="Banana!", heart="Heart!", bolt="Lightning!",
     hi="Hi Arjun! Where should the garbage truck go?",
     streetgo="Let's pick up the trash! Hold the green button to go.",
     grab="Press the button to grab the can!",
@@ -81,6 +81,9 @@ L |= {f"eq{b}_{c}": f"N plus {NUM[b]} is the same as {NUM[c]}." for c in range(3
 L |= {f"mul{k}_{m}": cap(f"{NUM[k]} groups of {NUM[m]} is {NUM[k * m]}.") for k in range(2, 6) for m in (2, 3)}
 L |= {f"div{n}_{k}": cap(f"{NUM[n]} bags, shared by {NUM[k]} cans, is {NUM[n // k]} in each.") for n, k in [(4, 2), (6, 2), (8, 2), (10, 2), (12, 2), (6, 3), (9, 3), (12, 3)]}
 L |= {f"pack{n}_{m}": cap(f"{NUM[n]} bags fill {NUM[n // m]} cans.") for n, m in [(4, 2), (6, 2), (8, 2), (10, 2), (6, 3), (9, 3), (12, 3)]}
+
+# These came out unclear as a single word ("jar" sounded like "jartle").
+L |= dict(sock="A smelly sock.", jar="A glass jar.", diaper="A baby's diaper.", bag="A trash bag.")
 
 model = None
 def speak(text):

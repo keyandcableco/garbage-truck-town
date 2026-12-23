@@ -4,7 +4,7 @@
 const NAME = 'ARJUN';            // painted on the truck and signs (the spoken name is in tools/make-voice.py)
 
 // ---------- screen: every scene draws in units where the short side is at least 480 x 600
-const cv = document.getElementById('game'), c = cv.getContext('2d');
+const cv = document.getElementById('game'); let c = cv.getContext('2d');       // c is swapped for a line-art pen in print.js
 if (!c.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {      // iPads before iPadOS 16
   const a = Array.isArray(r) ? r : [r], m = Math.min(Math.abs(w), Math.abs(h)) / 2, q = i => Math.max(0, Math.min(m, a.length === 4 ? a[i] : a.length === 2 ? a[i % 2] : a[0]));
   this.moveTo(x + q(0), y); this.arcTo(x + w, y, x + w, y + h, q(1)); this.arcTo(x + w, y + h, x, y + h, q(2)); this.arcTo(x, y + h, x, y, q(3)); this.arcTo(x, y, x + w, y, q(0)); this.closePath();
@@ -32,15 +32,23 @@ const shuffle = a => { for (let i = a.length; i > 1;) { const j = Math.random() 
 const SAVE = 'garbage-truck-1';
 const me = {paint: 'orange', wheel: 0, number: 4, sticker: 'star', horn: 0, mud: [], run: 0,
   letters: 'mix', voice: true, sounds: true, star: true,               // set in the grown-ups' menu
-  order: 'steps', on: Array(12).fill(true), know: Array(12).fill(0), seen: Array(12).fill(0)};      // maths: steps in use, how well each is known (2 is well), when each last came up
-for (const k of ['On', 'Know', 'Seen']) me['spell' + k] = Array(8).fill(k === 'On' ? true : 0);       // the same three for spelling
+  order: 'steps'};
 me.huntWhere = 'in'; me.huntTurn = 0; me.huntMoves = true; me.huntSkip = [];      // the scavenger hunt: in, out or turns; what a grown-up took off the lists
-const LISTS = {on: 12, know: 12, seen: 12, spellOn: 8, spellKnow: 8, spellSeen: 8};
+me.playMins = 0; me.playUsed = 0; me.playLast = 0; me.playRest = 0;      // play time (play.js): minutes picked, seconds used, when he last played, when the truck wakes
+me.storyDay = 0; me.prize = false; me.prizeDay = 0; me.wordLog = {};      // story.js and print.js; wordLog and the lists below are for the progress page
+// on: maths steps in use; know: how well each is known (2 is well); seen: when each last came up; then the same three for spelling
+const LISTS = {on: [12, true], know: [12, 0], seen: [12, 0], spellOn: [8, true], spellKnow: [8, 0], spellSeen: [8, 0], storyDone: [8, false],
+  mathLog: [12, ''], spellLog: [8, ''], mathDay: [12, 0], spellDay: [8, 0]};      // logs: the last ten, 1 is right the first time; days: when a step was learned, as 20261223
+for (const k in LISTS) me[k] = Array(LISTS[k][0]).fill(LISTS[k][1]);
 try {
   const m = JSON.parse(localStorage.getItem(SAVE)) || {};
   for (const k in me) if (typeof m[k] === typeof me[k]) me[k] = m[k];
 } catch { /* a fresh truck is fine */ }
-for (const k in LISTS) { const flag = /on$/i.test(k); if (!Array.isArray(me[k]) || me[k].length !== LISTS[k] || me[k].some(v => typeof v !== (flag ? 'boolean' : 'number'))) me[k] = Array(LISTS[k]).fill(flag ? true : 0); }
+for (const k in LISTS) { const [n, v] = LISTS[k]; if (!Array.isArray(me[k]) || me[k].length !== n || me[k].some(q => typeof q !== typeof v)) me[k] = Array(n).fill(v); }
+const okLog = v => typeof v === 'string' && /^[01]{0,10}$/.test(v);
+for (const k of ['mathLog', 'spellLog']) me[k] = me[k].map(v => okLog(v) ? v : '');
+me.wordLog = Object.fromEntries(Object.entries(me.wordLog || {}).filter(([, v]) => okLog(v)));
+if (![0, 5, 10, 15, 20].includes(me.playMins)) me.playMins = 0;
 if (!Array.isArray(me.huntSkip)) me.huntSkip = [];
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(me)); } catch { /* private window */ } };
 
@@ -155,12 +163,13 @@ function motor(speed) {          // engine hum: 0 is off
 let scene = null, sceneName = '', T = 0, idle = 0, fade = 0;
 const scenes = {}, ptrs = new Map();
 function go(name) {
+  if (name === 'town' && resting()) name = 'night';           // the truck is asleep until its rest is over
   if (sceneName !== name) scene?.onLeave?.();
   hush(); wanted = null; motor(0); fx.length = 0; idle = 0; fade = 1; ptrs.clear();
   scene = scenes[name]; sceneName = name; scene.enter?.(); scene.layout?.();
 }
 const HOME = {id: 'home', x: 50, y: 50, r: 34, icon: 'house', color: '#ffffff', ink: '#2b3450', down: () => { sfx.tap(); go('town'); }};
-const buttons = () => { const b = scene.buttons?.() || []; return ['town', 'night'].includes(sceneName) ? b : [HOME, ...b]; };
+const buttons = () => { const b = (scene.buttons?.() || []).filter(q => q.id !== 'main' || !lastRound()); return ['town', 'night', 'dusk'].includes(sceneName) ? b : [HOME, ...b]; };
 const held = id => { for (const p of ptrs.values()) if (p.btn === id) return true; return keys.has(id); };
 const at = e => ({x: e.clientX / V.s, y: e.clientY / V.s, id: e.pointerId});
 const hit = p => buttons().find(b => Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.18);
@@ -186,7 +195,7 @@ cv.addEventListener('pointerup', e => { unlock(); lift(e); });
 const letGo = () => { keys.clear(); ptrs.clear(); scene?.cancel?.(); };       // a touch that ended without a proper lift
 cv.addEventListener('pointercancel', e => { const o = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (o && !o.btn) scene.cancel?.(); });
 for (const n of ['touchend', 'click']) addEventListener(n, unlock);       // iPads want one of these for sound
-for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => e.preventDefault());
+for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => { if (!e.target?.closest?.('#paper')) e.preventDefault(); });      // but a picture can be held to save it
 cv.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
 
 const keys = new Set();          // on a computer: space or right arrow is the big button, H honks, Escape goes home
@@ -200,7 +209,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', () => keys.clear());
 addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hush(); ac?.suspend(); letGo(); } else { ac?.resume().catch(() => {}); if (sceneName === 'hunt') stayAwake(true); }
+  if (document.hidden) { save(); hush(); ac?.suspend(); letGo(); } else { ac?.resume().catch(() => {}); if (sceneName === 'hunt') stayAwake(true); }
 });
 
 // ---------- little flying bits: sparkles, bubbles, puffs, leaves
@@ -229,16 +238,17 @@ function drawFx(dt) {
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = clamp((now - last) / 1000, 0, .05); last = now;
-  step(dt);
+  const real = clamp((now - last) / 1000), dt = Math.min(real, .05); last = now;
+  step(dt, real);
 }
-function step(dt) {
+function step(dt, real = dt) {
   T += dt; idle += dt; fade = Math.max(0, fade - dt * 3); Star.joy = Math.max(0, Star.joy - dt);
   c.setTransform(V.px, 0, 0, V.px, 0, 0);
   scene.draw(dt); drawFx(dt);
   scene.over?.(dt);
   for (const b of buttons()) drawButton(b);
-  if (idle > 4) { const h = scene.hint?.(); if (h) hand(h.x, h.y); }
+  roundEnds(dt); playClock(real);
+  if (idle > 4 && !lastRound()) { const h = scene.hint?.(); if (h) hand(h.x, h.y); }
   if (fade) { c.globalAlpha = fade; c.fillStyle = '#fff'; c.fillRect(0, 0, V.w, V.h); c.globalAlpha = 1; }
 }
 function start() {

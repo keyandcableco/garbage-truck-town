@@ -18,12 +18,13 @@ const ORDER_W = ['street', 'park', 'hunt', 'sort', 'dump', 'spell', 'math', 'gar
 
 scenes.town = {
   tk: null, to: null, last: 'garage', greeted: false,
-  enter() { this.to = null; this.tk = null; this.hold = 0; if (!this.greeted) { this.greeted = true; say('hi'); } },
+  enter() { this.to = null; this.tk = null; this.hold = 0; this.tale = timeUp() ? [] : tell(); const k = [...this.greeted ? [] : ['hi'], ...this.tale]; this.greeted = true; if (k.length) say(...k); },
   door(n) { const p = spot(n); return {x: p.x, y: p.y + 66 * p.s}; },
   layout() { this.tk = {...this.door(this.last), flip: false, roll: 0}; this.pet = {x: this.tk.x + (this.tk.x > V.w / 2 ? -88 : 88), y: this.tk.y + 14, dir: this.tk.x > V.w / 2 ? 1 : -1}; if (this.to) this.to = this.to.name ? {...this.door(this.to.name), name: this.to.name} : null; },
-  buttons() { return this.to ? [] : [GROWN, {id: 'bed', x: V.w - 50, y: 50, r: 34, icon: 'moon', color: '#3c4a86', down: () => go('night')}]; },
+  buttons() { return this.to ? [] : [GROWN, {id: 'bed', x: V.w - 50, y: 50, r: 34, icon: 'moon', color: '#3c4a86', glow: dayOver(), down: () => go('night')}]; },
   down(p) {
-    if (this.to) return;
+    if (this.to || timeUp()) return;               // (the truck is about to drive home)
+    if (p.y < 84 && Math.abs(p.x - V.w / 2) < 150) { retell(); return; }
     const near = (n, w, h) => { const q = spot(n); return Math.abs(p.x - q.x) < w * q.s && Math.abs(p.y - q.y) < h * q.s; };
     if (!Object.keys(PLACES).some(n => near(n, 66, 92)) && petAt(p)) return;        // Star waits beside a place, not in front of it
     for (const n of Object.keys(PLACES).sort((a, b) => spot(b).y - spot(a).y)) { if (near(n, 100, 92)) {      // lowest first: its sign is drawn over the place above
@@ -41,7 +42,7 @@ scenes.town = {
     const all = Object.keys(PLACES).sort((a, b) => spot(a).y - spot(b).y);
     for (const n of all) {
       const p = spot(n), up = this.to?.name === n ? Math.abs(Math.sin(T * 8)) * 6 : Math.sin(T * 2 + p.x) * 1.5;
-      c.save(); c.translate(p.x, p.y - up); c.scale(p.s, p.s); oval(0, 46, 96, 20, '#0000001a'); PLACES[n].art(); roadSign(PLACES[n].sign, 0, -76, 124, 40); c.restore();
+      c.save(); c.translate(p.x, p.y - up); c.scale(p.s, p.s); oval(0, 46, 96, 20, '#0000001a'); PLACES[n].art(); roadSign(PLACES[n].sign, 0, -76, 124, 40); if (n === storyStop()) storyBadge(62, -92); c.restore();
     }
     const k = this.tk;
     if (this.to && (this.wait -= dt) < 0) {
@@ -53,16 +54,16 @@ scenes.town = {
     const P = this.pet, behind = this.to ? k.x - (k.flip ? -88 : 88) : P.x, pose = this.to ? follow(P, behind, k.y + 14, Math.max(230, V.w * .46), dt) : 'sit';
     cat(clamp(P.x, 24, V.w - 24), P.y, .62, {pose, dir: pose === 'walk' ? P.dir : P.x < k.x ? 1 : -1, step: P.step});
     truck(clamp(k.x, 62, V.w - 62), k.y + 12, .36, {flip: k.flip, roll: k.roll, bob: Math.abs(Math.sin(T * 9)) * (this.to ? 4 : 1), mud: me.mud});
-    roadSign(`${NAME}'S TRUCK`, V.w / 2, V.tall ? 62 : 46, Math.min(300, V.w - 190), 54, '#2f6fb8');
+    if (!caption(dt, !!this.to)) roadSign(`${NAME}'S TRUCK`, V.w / 2, V.tall ? 62 : 46, Math.min(300, V.w - 190), 54, '#2f6fb8');
     growing(dt);
   },
-  hint() { const n = Object.keys(PLACES)[(T / 3 | 0) % Object.keys(PLACES).length], p = spot(n); return this.to ? null : {x: p.x, y: p.y}; },
+  hint() { const k = T / 3 | 0, all = Object.keys(PLACES), n = k % 2 && storyStop() || all[(k >> 1) % all.length], p = spot(n); return this.to ? null : {x: p.x, y: p.y}; },
 };
 
 scenes.night = {
-  enter() { this.t = 0; say(me.star ? 'nightstar' : 'night'); },
-  down(p) { petAt(p); },
-  buttons() { return this.t > 3 ? [{id: 'wake', x: V.w / 2, y: V.h - 68, r: 50, icon: 'sun', color: '#ff9f2e', down: () => { go('town'); say('morning'); sfx.horn(); }}] : []; },
+  enter() { this.t = 0; scenes.town.hold = 0; if (timeUp()) startRest(); newDay(); say(me.star ? 'nightstar' : 'night'); },
+  down(p) { if (!petAt(p) && resting() && this.t > 3) sayIfQuiet('shh'); },
+  buttons() { return resting() ? [GROWN] : this.t > 3 ? [{id: 'wake', x: V.w / 2, y: V.h - 68, r: 50, icon: 'sun', color: '#ff9f2e', down: () => { go('town'); say('morning', ...scene.tale); sfx.horn(); }}] : []; },
   draw(dt) {
     this.t += dt; const y = V.h * .76, s = Math.min(V.w / 500, (y - 120) / 310, 1.4), x = V.w / 2;
     c.fillStyle = grad(0, V.h, '#141b46', '#4a4a92'); c.fillRect(0, 0, V.w, V.h);
@@ -75,6 +76,6 @@ scenes.night = {
     const h = 140 * shut; rr(-188, -206, 376, h, 0, '#b9c4d0'); for (let i = 0; i * 28 < h; i++) rr(-188, -206 + i * 28, 376, 3, 0, '#8a93a0'); c.restore();
     cat(x - 118 * s, y + 26 * s, 1.15 * s, {pose: 'sleep'});
     if (this.t > 1) for (let i = 0; i < 3; i++) { const q = (T * .35 + i / 3) % 1; c.globalAlpha = 1 - q; text('Z', x + (130 + q * 60) * s, y - (190 + q * 120) * s, 22 + q * 26, '#fff', {font: BOOK}); } c.globalAlpha = 1;
-    text('good night', x, V.tall ? 160 : 62, 54, '#ffe9a0', {font: BOOK, max: V.w * .6});
+    text('good night', x, V.tall ? 160 : 62, 54, '#ffe9a0', {font: BOOK, max: V.w * .6}); if (resting()) growing(dt);
   },
 };

@@ -4,8 +4,9 @@
 
 const GROWN = {id: 'grown', x: 40, y: 40, r: 23, icon: 'gear', color: '#8a93a0', down: () => { scenes.town.hold = .001; }};
 const LOCK_S = 3;
-function growing(dt) {            // called by the map while it draws
-  const t = scenes.town; if (!t.hold) return;
+function growing(dt) {            // called by the map, and by the sleeping truck, while they draw
+  const t = scenes.town; if (me.prize && !t.hold && sceneName === 'town') { circ(GROWN.x + 18, GROWN.y - 17, 9, '#fff'); circ(GROWN.x + 18, GROWN.y - 17, 6.5, '#ff8a1f'); }        // a coloring page is waiting to be printed
+  if (!t.hold) return;
   if (!held('grown')) { if (t.hold < 1) say('grownups'); t.hold = 0; return; }
   t.hold += dt; c.beginPath(); c.arc(GROWN.x, GROWN.y, 33, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(t.hold / LOCK_S)); c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.stroke();
   if (t.hold >= LOCK_S) { t.hold = 0; go('gate'); }
@@ -26,7 +27,7 @@ scenes.gate = {
     const b = tapped(p, this.keys()); if (!b) return; sfx.tap();
     if (b.t === '⌫') { this.typed = this.typed.slice(0, -1); return; }
     this.typed += b.t; if (this.typed.length < 4) return;
-    const age = new Date().getFullYear() - this.typed; go(age >= 18 && age <= 100 ? 'grown' : 'town');
+    const age = new Date().getFullYear() - this.typed; go(age < 18 || age > 100 ? 'town' : resting() ? 'playset' : 'grown');      // while the truck rests, the page that can wake it
   },
   draw() {
     c.fillStyle = '#e9ecef'; c.fillRect(0, 0, V.w, V.h);
@@ -41,13 +42,14 @@ scenes.grown = {
   enter() { this.sure = 0; this.idle = 0; },
   chips() {
     const L = Math.max(14, V.w / 2 - 380), W = V.w - 2 * L, out = [], tall = V.w < 700;
-    const row = (y, label, items) => { const x0 = L + (tall ? 92 : 130), w = (W - (x0 - L)) / items.length; out.push({label, x: L, y}); items.forEach((o, i) => out.push({...o, x: x0 + w * (i + .5), y, w: w - 8, h: 44, size: tall ? 19 : 22})); };
+    const row = (y, label, items, wide) => { const x0 = L + (wide ? 0 : tall ? 92 : 130), w = (W - (x0 - L)) / items.length; out.push({label, x: L, y}); items.forEach((o, i) => out.push({...o, x: x0 + w * (i + .5), y, w: w - 8, h: 44, size: tall ? 19 : 22})); };
     const pick = (k, v, t) => ({t, on: me[k] === v, set: () => { me[k] = v; }}), flip = (k, t) => ({t: `${t} ${me[k] ? 'on' : 'off'}`, on: me[k], set: () => { me[k] = !me[k]; if (!me.voice) hush(); }});
     const gap = clamp((V.h - 640) * .05 + 52, 52, 74); let y = 108;
     row(y, 'Letters', [pick('letters', 'caps', 'CAPITALS'), pick('letters', 'lower', 'lowercase'), pick('letters', 'mix', 'A mix')]);
-    row(y += gap, 'Sound', [flip('voice', 'Voice'), flip('sounds', 'Sounds')]);
-    row(y += gap, 'Extras', [{...flip('star', ''), t: me.star ? 'Star the cat: on' : 'Star the cat: off'}, {t: 'Scavenger hunt ›', on: false, set: () => go('huntset')}]);
+    row(y += gap, 'Sound', [flip('voice', 'Voice'), flip('sounds', 'Sounds'), flip('star', 'Cat')]);
     row(y += gap, 'Steps', [pick('order', 'steps', 'Step by step'), pick('order', 'mix', 'Mix it up')]);
+    const link = (t, name, on) => ({t: t + ' ›', on, set: () => go(name)});
+    row(y += gap, '', [link('Play time', 'playset', false), link('Progress', 'progress', false), link('Coloring', 'paper', me.prize), link('Hunt', 'huntset', false)], true);
     this.tileY = y + 36; const step = clamp((V.h - this.tileY - 130) / (tall ? 5 : 3), 44, 60); y = this.tileY + 34;
     const tiles = (art, on, know, cols) => {
       art.forEach((t, i) => out.push({t: t + (know[i] >= 2 ? ' ✓' : ''), on: on[i], x: L + W / cols * (i % cols + .5), y: y + (i / cols | 0) * step, w: W / cols - 8, h: step - 7, size: 20, set: () => { on[i] = !on[i]; if (!on.some(Boolean)) on[i] = true; }}));
@@ -55,7 +57,7 @@ scenes.grown = {
     };
     tiles(STEP_ART, me.on, me.know, tall ? 4 : 6); tiles(SPELL_ART, me.spellOn, me.spellKnow, tall ? 4 : 8);
     this.endY = y;
-    out.push({t: this.sure ? 'Tap again to clear his progress' : 'Start math and spelling over', x: V.w / 2, y: this.endY, w: Math.min(W, 380), h: 38, size: 19, on: false, sure: true, set: () => { if (this.sure) { for (const a of [me.know, me.seen, me.spellKnow, me.spellSeen]) a.fill(0); this.sure = 0; } else this.sure = 4; }});
+    out.push({t: this.sure ? 'Tap again to clear his progress' : 'Start math and spelling over', x: V.w / 2, y: this.endY, w: Math.min(W, 380), h: 38, size: 19, on: false, sure: true, set: () => { if (this.sure) { for (const k of ['know', 'seen', 'spellKnow', 'spellSeen', 'mathLog', 'spellLog', 'mathDay', 'spellDay']) me[k].fill(LISTS[k][1]); me.wordLog = {}; this.sure = 0; } else this.sure = 4; }});
     return out;
   },
   down(p) { this.idle = 0; const b = tapped(p, this.chips().filter(q => q.set)); if (!b) return; if (!b.sure) this.sure = 0; b.set(); save(); sfx.tap(); },

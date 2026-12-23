@@ -15,6 +15,7 @@ const SPELL = [
   {words: ['trash', 'truck', 'chips', 'bottle', 'diaper', 'paper']},
   {words: ['trash can', 'trash bag', 'garbage', 'recycle', 'compost'], last: 'garbage truck'},
 ];
+const OWN_WORDS = 3;         // from this step on he spells the whole word himself
 const SPELL_NEEDS = SPELL.map((_, i) => i ? [i - 1] : []);
 // letters that look or sound too much like each other to be a fair wrong choice
 const ALIKE = ['bdpq', 'ckqsxz', 'gj', 'ilj', 'mnuw', 'uv', 'fv', 'ea', 'ie', 'pb', 'td', 'oc'];
@@ -97,13 +98,14 @@ scenes.spell = {
   },
   right() {
     const P = this.p, k = lineKey(P.word), gap = SPELL[P.step].gap; this.ph = 'right'; this.t = 0; this.solved = true; Star.joy = Math.max(Star.joy, 1.1);
+    jot(me.spellLog, P.step, !P.miss); if (P.step >= OWN_WORDS) jot(me.wordLog, P.word, !P.miss);
     if (P.step === this.step) { this.own++; if (!P.miss) this.good++; }
     say(gap === 'first' ? `starts_${k}` : gap === 'last' ? `ends_${k}` : `did_${k}`);
   },
   next() {
     this.solved = false; this.n++;
     if (this.n < 5) { this.deal(); say(...this.lines); return; }
-    graded(me.spellKnow, this.step, this.good, this.own); save(); this.ph = 'end'; this.bye = 0; this.lines = []; say('spelldone'); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340});
+    graded(me.spellKnow, this.step, this.good, this.own, me.spellDay); save(); this.ph = 'end'; this.bye = 0; this.lines = []; say('spelldone'); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340});
   },
   run(dt) {
     this.t += dt;

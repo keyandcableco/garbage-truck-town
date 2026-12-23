@@ -18,10 +18,28 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#5fc4ea}
 canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* the coloring page (print.js): a plain page over the game, and the only thing that prints */
+#paper{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;box-sizing:border-box;padding:12px;background:#e9ecef;color:#2b3450;font:700 18px Andika,"Comic Sans MS",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px}
+#paper[hidden],#paper [hidden]{display:none}
+#paper div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+#paper p{margin:0;font-size:14px;color:#56617a;text-align:center}
+#paper button{font:inherit;color:#2b3450;background:#fff;border:2px solid #aab2bf;border-radius:10px;padding:8px 18px;min-height:44px;cursor:pointer;touch-action:manipulation}
+#paper button[aria-pressed=true],#paper button[data-k=print]{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+#paper button:disabled{opacity:.5}
+#paper img{flex:1 1 0;min-height:0;max-width:100%;object-fit:contain;filter:drop-shadow(0 2px 6px #0004)}
+@media (max-width:480px){#paper button{padding:8px 11px;font-size:16px}}
+@media (orientation:landscape) and (max-height:500px){#paper{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;align-content:center;justify-items:center}#paper img{grid-row:1/4;height:calc(100vh - 24px);width:auto}}
+@media print{@page{size:portrait;margin:.4in}body.paper{height:auto;overflow:visible;background:#fff}.paper canvas,#paper div,#paper p{display:none!important}#paper{position:static;display:block;padding:0;background:#fff}#paper img{display:block;margin:0 auto;height:9.4in;width:auto;max-width:100%;filter:none}}
 </style>
 </head>
 <body>
 <canvas id="game" role="img" aria-label="Garbage truck town. Tap a place to play."></canvas>
+<div id="paper" hidden>
+<div><button data-k="back">‹ Back to settings</button><button data-k="truck">His truck</button><button data-k="star">Star</button></div>
+<img data-k="img" alt="">
+<div><button data-k="print">Print</button><button data-k="save">Save picture</button></div>
+<p>If Print does nothing on a tablet, save or send the picture and print it from there.</p>
+</div>
 <script src="js/voice.js"></script>
 <script src="js/core.js"></script>
 <script src="js/draw.js"></script>
@@ -37,6 +55,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-selec
 <script src="js/math.js"></script>
 <script src="js/spell.js"></script>
 <script src="js/hunt.js"></script>
+<script src="js/play.js"></script>
+<script src="js/story.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/print.js"></script>
 <script>start()</script>
 </body>
 </html>

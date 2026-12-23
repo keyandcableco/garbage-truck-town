@@ -10,7 +10,7 @@ const storyStop = () => STORY.find((_, i) => !me.storyDone[i]);
 const dayOver = () => !storyStop();
 const storyKey = () => { const n = storyStop(); return `story_${n ? n + (me.storyDay % 2 + 1) : 'end'}${me.star ? '' : '_'}`; };
 function storyDid(n) { const i = STORY.indexOf(n); if (i >= 0 && !me.storyDone[i]) { me.storyDone[i] = true; save(); } }
-function newDay() { if (dayOver()) { me.storyDay++; me.storyDone.fill(false); save(); } }
+function newDay() { if (dayOver()) { me.storyDay++; me.storyDone.fill(false); told = ''; save(); } }
 function tell() {                // the line to say on the way in, if there is a new one
   tale = null; const n = storyStop() || 'end'; if (told === n) return [];
   told = n; tale = {key: storyKey(), t: 0}; return [tale.key];

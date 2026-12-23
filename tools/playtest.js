@@ -104,6 +104,7 @@ window.playTime = restoring(bad => {
   lateNow(); go('night'); adv(4); if (!resting()) bad.push('the moon does not count as bedtime'); me.playRest = Date.now() - 5; adv(1); if (!pressId('wake') || sceneName !== 'town') bad.push('it does not wake after its rest'); adv(3); if (sceneName !== 'town') bad.push('no fresh start after a rest');
   lateNow(); me.playLast = Date.now() - 2 * REST; adv(2); if (timeUp() || me.playUsed > 3) bad.push('a long break is not a fresh start');
   lateNow(); const q = spot('park'); tap(q.x, q.y); if (scene.to) bad.push('sets off when the time is up'); adv(6); if (sceneName !== 'dusk') bad.push('the map does not wrap up');
+  me.playRest = 0; go('town'); lateNow(); adv(.2); holdGear(); if (sceneName !== 'gate') bad.push('drove off while a grown-up held the gear: ' + sceneName);
   me.playRest = 0; me.playUsed = 0; go('town'); adv(.3); tap(q.x, q.y); me.playUsed = 301; adv(8); if (sceneName !== 'park') bad.push('stopped on the way to the park: ' + sceneName);
   me.playUsed = 0; go('park'); adv(20); if (me.playUsed < 19 || me.playUsed > 21) bad.push('counted ' + me.playUsed); idle = 61; adv(20); if (me.playUsed > 21) bad.push('counts while nobody is playing'); go('grown'); idle = 0; adv(5); if (me.playUsed > 21) bad.push('counts in the menu');
   me.playMins = 0; me.playUsed = 9999; go('math'); adv(3); put.math(scene); me.prizeDay = today(); adv(20); if (sceneName !== 'math' || !pressId('main')) bad.push('off should mean off');
@@ -119,6 +120,7 @@ window.playStory = restoring(bad => {
     let last = ''; for (const n of shuffle([...STORY])) { const was = storyStop(); go(n); adv(.3); put[n](scene); adv(.2); go('town'); adv(.2); if (n === was ? !tale : !!tale) bad.push(`after ${n}, at ${was}: ${tale?.key}`); if (tale && tale.key === last) bad.push('told twice ' + last); last = tale?.key || last; }
     if (!dayOver() || !buttons().find(b => b.id === 'bed').glow) bad.push('the day does not end'); adv(13); if (tale) bad.push('the words stay up'); pressId('bed'); adv(4); if (dayOver() || me.storyDay !== day + 1) bad.push('no new day'); pressId('wake'); if (tale?.key !== `story_street${(day + 1) % 2 + 1}${cat ? '' : '_'}`) bad.push('new day starts with ' + tale?.key);
   }
+  me.storyDone.fill(true); me.storyDone[0] = false; told = ''; go('town'); go('street'); adv(.3); put.street(scene); adv(.2); go('night'); adv(4); pressId('wake'); if (!tale) bad.push('a new day right after the last stop says nothing');
 });
 window.playProgress = restoring(bad => {
   me.know.fill(0); me.mathLog.fill(''); me.mathDay.fill(0); me.on.fill(true); me.order = 'steps'; me.seen.fill(0); go('math'); if (scene.step !== 0) bad.push('starts at ' + scene.step); for (let g = 0; scene.ph !== 'end' && g < 9; g++) playProblem(0, bad);

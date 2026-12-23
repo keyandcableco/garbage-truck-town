@@ -33,7 +33,7 @@ function playClock(dt) {
   }
   if (!timeUp()) { calm = 0; return; }
   // never in the middle of anything: on the map, after a round, or when the garage has gone quiet
-  const ready = inTown ? !scene.to : sceneName === 'garage' ? idle > 5 : over.at && over.t > 3.5 && !prizeUp();
+  const ready = inTown ? !scene.to && !scene.hold : sceneName === 'garage' ? idle > 5 : over.at && over.t > 3.5 && !prizeUp();
   calm = ready ? calm + dt : 0; quiet = talking() ? 0 : quiet + dt;
   if (calm > 1.5 && quiet > .8 || calm > 12) go('dusk');
 }

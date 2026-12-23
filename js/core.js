@@ -195,7 +195,7 @@ cv.addEventListener('pointerup', e => { unlock(); lift(e); });
 const letGo = () => { keys.clear(); ptrs.clear(); scene?.cancel?.(); };       // a touch that ended without a proper lift
 cv.addEventListener('pointercancel', e => { const o = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (o && !o.btn) scene.cancel?.(); });
 for (const n of ['touchend', 'click']) addEventListener(n, unlock);       // iPads want one of these for sound
-for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => { if (!e.target?.closest?.('#paper')) e.preventDefault(); });      // but a picture can be held to save it
+for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => { if (n !== 'contextmenu' || !e.target?.closest?.('#paper')) e.preventDefault(); });      // but a picture can be held to save it
 cv.addEventListener('touchstart', e => e.preventDefault(), {passive: false});
 
 const keys = new Set();          // on a computer: space or right arrow is the big button, H honks, Escape goes home

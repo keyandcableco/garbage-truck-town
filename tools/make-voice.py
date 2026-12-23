@@ -130,7 +130,7 @@ STORY = dict(
     park=[("The wind blew litter all over the park! Star wants to help clean it up.", "The wind blew litter all over the park! Let's go clean it up."),
           ("Star wants to nap in the park, but there's litter on the grass. Let's pick it up!", "The ducks want to play in the park, but there's litter on the grass. Let's pick it up!")],
     sort=[("Uh oh! Star knocked over a pile of trash, and now it's all mixed up. Let's go sort it!", "Uh oh! The trash got all mixed up. Let's go sort it!"),
-          ("Star found a bottle in the wrong bin. Let's go help sort!", "There's a bottle in the wrong bin. Let's go help sort!")],
+          ("Star found a bottle in the trash can, but it can be recycled. Let's go help sort!", "There's a bottle in the trash can, but it can be recycled. Let's go help sort!")],
     dump=[("There's a big hole at the dump. Star wants to ride the bulldozer and fill it up!", "There's a big hole at the dump. Let's drive the bulldozer and fill it up!"),
           ("Star wants a new tree to climb. Let's fill the hole at the dump, so a tree can grow!", "The birds want a new tree. Let's fill the hole at the dump, so a tree can grow!")],
     math=[("How many bags fit in the trash can? Star wants to know. Let's go count!", "How many bags fit in the trash can? Let's go count!"),
@@ -139,7 +139,7 @@ STORY = dict(
           ("Star wants to stretch her legs. Let's go on a scavenger hunt with her!", "It's time to stretch our legs. Let's go on a scavenger hunt!")],
     spell=[("The new trash cans need their letters. Star can't spell, but you can help!", "The new trash cans need their letters. Let's go help!"),
            ("Star wants to make a sign for the trash. Let's go help her spell it!", "The trash needs a sign. Let's go spell it!")],
-    garage=[("Look, muddy paw prints! Star got the truck dirty. Let's take it to the garage.", "The truck worked so hard! Let's go fix it up at the garage."),
+    garage=[("Star left paw prints all over the truck! Let's take it to the garage and wash it.", "The truck worked so hard! Let's go fix it up at the garage."),
             ("Star wants to ride in a shiny truck. Let's go to the garage!", "A hard-working truck needs a wash. Let's go to the garage!")],
 )
 W = {f"story_{k}{i + 1}{end}": pair[j] for k, days in STORY.items() for i, pair in enumerate(days) for j, end in enumerate(["", "_"])}
@@ -147,8 +147,8 @@ W |= dict(story_end="We helped the whole town! Star is sleepy. When you're ready
           story_end_="We helped the whole town! When you're ready, tap the moon, and the truck can go to bed.")
 L |= W
 L |= dict(
-    wrapup="Great job today, Arjun! The truck is getting sleepy. Let's drive it home to bed.", shh="Shh! The truck is sleeping. You can play again later.",
-    prize="You earned a coloring page! Ask a grown-up to print it for you.",
+    wrapup="Great job today, Arjun! The truck is getting sleepy. Let's take it home to bed.", shh="Shh! The truck is sleeping. You can play again later.",
+    prize="Hooray, you get a coloring page! Ask a grown-up to print it for you.",
 )
 
 # These came out unclear as a single word ("jar" sounded like "jartle").

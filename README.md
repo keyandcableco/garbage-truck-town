@@ -10,13 +10,14 @@ Works with touch on a tablet or phone, either way up. Every word on screen is al
 - **Dump**: push trash into the hole with a bulldozer; twenty fill it and a tree grows.
 - **Math**: bags go in and out of a trash can he can see into. Twelve steps, from counting to 5 up to
   n + 3 = 7, by way of adding, taking away, sharing and equal groups. A step opens when he knows the ones before it.
+- **Spell**: letter bags hop into trash cans to spell trash words. Eight steps, from matching letters up to GARBAGE TRUCK.
 - **Star**, a gray tabby, comes along everywhere. Pet her.
 - **Moon button**: the truck goes to bed, which makes a good place to stop.
 
 ## For grown-ups
 
 Hold the gray gear on the map for three seconds and give a birth year. The menu sets capital or lowercase
-letters, voice, sounds, the cat, and which math steps are in use.
+letters, voice, sounds, the cat, and which math and spelling steps are in use.
 
 ## Changing things
 
@@ -25,11 +26,11 @@ Plain scripts, no build step: `index.html` and `js/`. Serve the folder with any 
 - The painted name is `NAME` in `js/core.js`. The spoken lines are in `tools/make-voice.py`; rerun it after
   changing any. A WAV in `tools/takes/` named after a line (`hi.wav`) replaces the computer voice for that line.
 - `js/street.js`, `park.js`, `sort.js`, `garage.js` and `dump.js` are the five modes; `town.js` is the map and bedtime.
-- `js/math.js` is the math, `cat.js` is Star, `grown.js` is the grown-ups' menu.
-- `node tools/test.js` plays every math step in four screen sizes, right and wrong, then pokes at everything.
+- `js/math.js` is the math, `spell.js` the spelling (its words are at the top; new ones need lines in `make-voice.py`), `cat.js` is Star, `grown.js` is the grown-ups' menu.
+- `node tools/test.js` plays every math and spelling step in four screen sizes, right and wrong, then pokes at everything.
 - `tools/icon.html` draws the home-screen icon (screenshot it at 512 x 512).
 
-How the truck looks, the settings and his math progress are saved in the browser on that device. Nothing is sent anywhere;
+How the truck looks, the settings and his math and spelling progress are saved in the browser on that device. Nothing is sent anywhere;
 the two typefaces load from Google Fonts.
 
 ## License

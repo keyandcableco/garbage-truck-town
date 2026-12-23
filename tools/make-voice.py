@@ -82,6 +82,20 @@ L |= {f"mul{k}_{m}": cap(f"{NUM[k]} groups of {NUM[m]} is {NUM[k * m]}.") for k 
 L |= {f"div{n}_{k}": cap(f"{NUM[n]} bags, shared by {NUM[k]} cans, is {NUM[n // k]} in each.") for n, k in [(4, 2), (6, 2), (8, 2), (10, 2), (12, 2), (6, 3), (9, 3), (12, 3)]}
 L |= {f"pack{n}_{m}": cap(f"{NUM[n]} bags fill {NUM[n // m]} cans.") for n, m in [(4, 2), (6, 2), (8, 2), (10, 2), (6, 3), (9, 3), (12, 3)]}
 
+# ---------- spelling. The words come from SPELL in js/spell.js.
+SHORT = "can bag bin cup box lid jug jar mud".split()
+WORDS = SHORT + "sock leaf peel core dump junk trash truck chips bottle diaper paper garbage recycle compost".split() + ["trash can", "trash bag", "garbage truck"]
+key = lambda w: w.replace(" ", "")
+L |= dict(spell="Spell!", spellgo="Let's spell some trash words!", matchit="Put each letter in its can.", spelldone="You did it! You're a super speller, Arjun!")
+for q in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+    L |= {f"l_{q.lower()}": f"{q}!", f"not_{q.lower()}": f"That's the letter {q}. Try another one!", f"find_{q.lower()}": f"Look for the letter {q}!"}
+for w in WORDS:
+    L[f"sp_{key(w)}"] = f"Let's spell {w}!"
+    L[f"did_{key(w)}"] = f"{', '.join(w.upper())}, spells {w}!" if len(w) < 7 else f"You spelled {w}!"
+for w in SHORT + ["sock", "leaf", "dump", "junk"]:
+    L |= {f"start_{w}": f"What letter does {w} start with?", f"starts_{w}": f"Yes! {cap(w)} starts with {w[0].upper()}."}
+    L |= {f"end_{w}": f"What letter does {w} end with?", f"ends_{w}": f"Yes! {cap(w)} ends with {w[-1].upper()}."}
+
 # These came out unclear as a single word ("jar" sounded like "jartle").
 L |= dict(sock="A smelly sock.", jar="A glass jar.", diaper="A baby's diaper.", bag="A trash bag.")
 

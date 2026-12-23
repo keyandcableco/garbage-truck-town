@@ -33,11 +33,13 @@ const SAVE = 'garbage-truck-1';
 const me = {paint: 'orange', wheel: 0, number: 4, sticker: 'star', horn: 0, mud: [], run: 0,
   letters: 'mix', voice: true, sounds: true, star: true,               // set in the grown-ups' menu
   order: 'steps', on: Array(12).fill(true), know: Array(12).fill(0), seen: Array(12).fill(0)};      // maths: steps in use, how well each is known (2 is well), when each last came up
+for (const k of ['On', 'Know', 'Seen']) me['spell' + k] = Array(8).fill(k === 'On' ? true : 0);       // the same three for spelling
+const LISTS = {on: 12, know: 12, seen: 12, spellOn: 8, spellKnow: 8, spellSeen: 8};
 try {
   const m = JSON.parse(localStorage.getItem(SAVE)) || {};
   for (const k in me) if (typeof m[k] === typeof me[k]) me[k] = m[k];
 } catch { /* a fresh truck is fine */ }
-for (const k of ['on', 'know', 'seen']) if (!Array.isArray(me[k]) || me[k].length !== 12 || me[k].some(v => typeof v !== (k === 'on' ? 'boolean' : 'number'))) me[k] = Array(12).fill(k === 'on' ? true : 0);
+for (const k in LISTS) { const flag = /on$/i.test(k); if (!Array.isArray(me[k]) || me[k].length !== LISTS[k] || me[k].some(v => typeof v !== (flag ? 'boolean' : 'number'))) me[k] = Array(LISTS[k]).fill(flag ? true : 0); }
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(me)); } catch { /* private window */ } };
 
 // ---------- sound

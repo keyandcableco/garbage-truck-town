@@ -34,6 +34,24 @@ window.playMath = (n = 60) => {      // every step, with 0, 1 or 2 misses, then 
   for (let i = 0; i < n; i++) for (let k = 0; k < 12; k++) { me.know.fill(i % 3); scene.plan = [k, k, k, k, k]; scene.step = k; scene.n = 0; scene.misses = 0; scene.deal(); kinds[scene.p.kind] = (kinds[scene.p.kind] || 0) + 1; playProblem(i % 3, bad); if (bad.length > 5) return bad; }
   Object.assign(me, JSON.parse(keep)); return {bad, kinds};
 };
+window.playWord = (wrong = 0, bad = []) => {      // spells one word, with this many wrong letters first
+  const s = scenes.spell, p = s.p, S = SPELL[p.step]; let guard = 0, slips = 0; const fail = m => bad.push(`${m}: ${JSON.stringify(p)}`);
+  for (const k of s.lines) if (!VOICE.at[k]) fail('no line ' + k);
+  const spots = [...s.bags.map(b => s.bagAt(b)), ...s.slots.map(q => s.canAt(q))]; if (spots.some(a => a.x < 14 || a.x > V.w - 14 || a.y > V.h - 14 || a.y < 90)) fail('off the screen');
+  while (s.p === p && s.ph === 'do' && guard++ < 200) {
+    const free = s.bags.filter(b => !b.fly), good = free.find(b => s.fits(b.ch)), off = free.find(b => !s.fits(b.ch)); if (!good) { fail('no letter fits'); break; }
+    const b = slips < wrong && off ? off : good, n = s.slots.filter(q => q.on).length, a = s.bagAt(b); if (b === off) slips++;
+    tap(a.x, a.y); if (s.slots.filter(q => q.on).length !== n + (b === good ? 1 : 0)) fail('tap on ' + b.ch); if (b === off && s.tell !== s.slip > 1) fail('tell'); adv(.1);
+  }
+  if (s.slots.map(q => q.ch).join('') !== p.word.replace(' ', '') || p.miss !== slips) fail('ended wrong, misses ' + p.miss);
+  for (guard = 0; s.p === p && s.ph !== 'end' && guard < 200; guard++) adv(.1); if (guard >= 200) fail('stuck'); return bad;
+};
+window.playSpell = (n = 6) => {
+  const bad = [], keep = JSON.stringify(me), words = new Set(); me.voice = false; go('spell');
+  for (let i = 0; i < n; i++) for (let k = 0; k < SPELL.length; k++) { scene.begin(); scene.plan = [k, k, k, k, k]; scene.step = k; scene.used = []; scene.deal(); while (scene.ph !== 'end') { words.add(scene.p.word); playWord(i % 4, bad); if (bad.length > 5) return {bad}; } if (scene.used.length !== new Set(scene.used).size) bad.push('a word came twice'); }
+  Object.assign(me, JSON.parse(keep)); const all = new Set(SPELL.flatMap(S => [...S.words, S.last].filter(Boolean))); if (words.size !== all.size && n > 5) bad.push(`only ${words.size} of ${all.size} words seen`);
+  return {bad, words: words.size};
+};
 window.checkFixes = () => {          // what the review of version 2 found, so it stays fixed
   const bad = [], s = scenes.math, deal = k => { go('math'); me.know.fill(0); s.plan = [k, k, k, k, k]; s.step = k; s.deal(); s.layout(); }; me.voice = false;
   deal(0); if (!s.bags.some(b => b.t < 1)) bad.push('counting bags do not fly in');
@@ -49,7 +67,7 @@ window.checkFixes = () => {          // what the review of version 2 found, so i
   return bad;
 };
 window.poke = (n = 2000) => {        // random touches everywhere, several fingers, turning the tablet
-  const errs = [], names = ['town', 'street', 'park', 'sort', 'garage', 'dump', 'math', 'night', 'gate', 'grown'], sizes = [[1024, 768], [768, 1024], [390, 760], [844, 390]];
+  const errs = [], names = ['town', 'street', 'park', 'sort', 'garage', 'dump', 'math', 'spell', 'night', 'gate', 'grown'], sizes = [[1024, 768], [768, 1024], [390, 760], [844, 390]];
   const real = [innerWidth, innerHeight], size = (w, h) => { Object.defineProperty(window, 'innerWidth', {value: w, configurable: true}); Object.defineProperty(window, 'innerHeight', {value: h, configurable: true}); fit(); };
   for (let i = 0; i < n; i++) try {
     if (i % 120 === 0) go(names[(i / 120 | 0) % names.length]); if (i % 97 === 0) size(...sizes[Math.random() * 4 | 0]);

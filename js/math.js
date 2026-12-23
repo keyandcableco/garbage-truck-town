@@ -40,11 +40,14 @@ function equation(p) {    // tokens to show; '?' is the number to find
     more: () => [a, '+', '?', '=', c_], gone: () => [a, '−', '?', '=', c_], fill: () => p.short ? [k, '×', m, '=', '?'] : [...Array.from({length: k}, (_, i) => i ? ['+', m] : [m]).flat(), '=', '?'],
     pack: () => [n, '÷', m, '=', '?'], start: () => ['?', '+', b, '=', c_], letter: () => p.short ? ['n', '=', '?'] : p.flip ? [c_, '=', 'n', '+', b] : ['n', '+', b, '=', c_]}[p.kind]();
 }
-function chooseStep() {
-  const on = me.on.map((v, i) => v ? i : -1).filter(i => i >= 0), known = i => !me.on[i] || me.know[i] >= 2;
-  let open = me.order === 'mix' ? on : on.filter(i => me.know[i] < 2 && NEEDS[i].every(known));
-  if (!open.length) open = on.filter(i => me.know[i] < 2); if (!open.length) open = on;
-  const least = Math.min(...open.map(i => me.seen[i])); return pick(open.filter(i => me.seen[i] === least));
+function openStep(inUse, know, seen, needs) {      // which step this round is about (spelling uses this and graded() too)
+  const on = inUse.map((v, i) => v ? i : -1).filter(i => i >= 0), known = i => !inUse[i] || know[i] >= 2;
+  let open = me.order === 'mix' ? on : on.filter(i => know[i] < 2 && needs[i].every(known));
+  if (!open.length) open = on.filter(i => know[i] < 2); if (!open.length) open = on;
+  const least = Math.min(...open.map(i => seen[i])); return pick(open.filter(i => seen[i] === least));
+}
+function graded(know, s, good, own) {     // good of his own were right first try
+  const was = know[s]; if (good === own) know[s] = 2; else if (good >= own - 1) know[s] = Math.min(2, was + 1); else if (good * 2 < own && was < 2) know[s] = 0;
 }
 function answers(p) {     // the right number and two near misses, in any order
   const near = shuffle([p.ans - 1, p.ans + 1, p.ans + 2, p.ans - 2, p.c, p.a, p.b, p.m].filter(v => v != null && v > 0 && v <= 20 && v !== p.ans && Math.abs(v - p.ans) < 6));
@@ -54,7 +57,7 @@ function answers(p) {     // the right number and two near misses, in any order
 scenes.math = {
   enter() { this.x = 0; this.begin(); say('mathgo', ...this.lines); },
   begin() {
-    const s = this.step = chooseStep(); me.seen[s] = Math.max(...me.seen) + 1; save();
+    const s = this.step = openStep(me.on, me.know, me.seen, NEEDS); me.seen[s] = Math.max(...me.seen) + 1; save();
     const known = me.know.map((v, i) => v >= 2 && me.on[i] && i !== s ? i : -1).filter(i => i >= 0);
     this.plan = [s, s, s, s, s]; if (known.length) this.plan[2] = pick(known);       // one old friend in each round
     this.n = 0; this.own = 0; this.good = 0; this.misses = 0; this.bye = 0; this.deal();
@@ -181,9 +184,7 @@ scenes.math = {
   next() {
     this.solved = false; this.n++;
     if (this.n < 5) { this.deal(); say(...this.lines); return; }
-    const s = this.step, was = me.know[s];
-    if (this.good === this.own) me.know[s] = 2; else if (this.good >= this.own - 1) me.know[s] = Math.min(2, was + 1); else if (this.good * 2 < this.own && was < 2) me.know[s] = 0;
-    save(); this.ph = 'end'; this.bye = 0; this.lines = []; say('mathdone'); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340});
+    graded(me.know, this.step, this.good, this.own); save(); this.ph = 'end'; this.bye = 0; this.lines = []; say('mathdone'); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340});
   },
   run(dt) {
     this.t += this.ph === 'count' ? 0 : dt; this.cover += clamp(this.shut - this.cover, -dt * 2.6, dt * 2.6); this.nudge = Math.max(0, (this.nudge || 0) - dt); this.badT = Math.max(0, (this.badT || 0) - dt); this.wave = Math.max(0, (this.wave || 0) - dt);

@@ -34,7 +34,7 @@ const me = {paint: 'orange', wheel: 0, number: 4, sticker: 'star', horn: 0, mud:
   letters: 'mix', voice: true, sounds: true, star: true,               // set in the grown-ups' menu
   order: 'steps', on: Array(12).fill(true), know: Array(12).fill(0), seen: Array(12).fill(0)};      // maths: steps in use, how well each is known (2 is well), when each last came up
 for (const k of ['On', 'Know', 'Seen']) me['spell' + k] = Array(8).fill(k === 'On' ? true : 0);       // the same three for spelling
-me.huntWhere = 'in'; me.huntTurn = 1; me.huntMoves = true; me.huntSkip = [];      // the scavenger hunt: in, out or turns; what a grown-up took off the lists
+me.huntWhere = 'in'; me.huntTurn = 0; me.huntMoves = true; me.huntSkip = [];      // the scavenger hunt: in, out or turns; what a grown-up took off the lists
 const LISTS = {on: 12, know: 12, seen: 12, spellOn: 8, spellKnow: 8, spellSeen: 8};
 try {
   const m = JSON.parse(localStorage.getItem(SAVE)) || {};

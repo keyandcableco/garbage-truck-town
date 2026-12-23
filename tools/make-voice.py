@@ -102,7 +102,7 @@ for w in SHORT + ["sock", "leaf", "dump", "junk"]:
 
 # ---------- the scavenger hunt: keys as in FINDS and MOVES in js/hunt.js. What to say after "find", and after "you found" if different.
 FINDS = dict(
-    sock="a sock", cup="a cup", box="a box", paper="a piece of paper", spoon="a spoon", shoes="two shoes that match", book="a book",
+    sock="a sock", cup="a plastic cup", box="a box", paper="a piece of paper", spoon="a spoon", shoes="two shoes that match", book="a book",
     trashcan="a trash can", recyclebin="a recycling bin", crayons="three crayons", red="something red", blue="something blue",
     round="something round", soft="something soft", leaf="a leaf", sticks="three sticks", rocks="two rocks",
     flower=("a flower! Just look, don't pick it", "a flower"), tree="a tree", bird=("a bird! You can use your ears, too", "a bird"),

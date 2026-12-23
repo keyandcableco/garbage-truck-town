@@ -63,15 +63,25 @@ window.playHunt = (n = 12) => {         // whole hunts inside and out, with swap
     while (s.ph !== 'end' && g++ < 300) {
       for (const t of ['pointerdown', 'pointermove', 'pointerup']) cv.dispatchEvent(new PointerEvent(t, {pointerId: 7, clientX: 4, clientY: (V.h - 4) * V.s}));       // a finger dragged across the edge
       if (s.ph === 'fetch') press('main'); else if (s.ph === 'move') { moves.add(s.stunt); breaks++; adv(i % 2 ? 9 : 2); if (MOVES[s.stunt].n && i % 2 && s.count !== MOVES[s.stunt].n) bad.push('counted ' + s.count); press('main'); }
-      else if (s.ph === 'look' && !s.fly) { if (g % 3 === 0) press('swap'); const open = s.list.map((q, j) => q.got ? -1 : j).filter(j => j >= 0), j = pick(open), a = s.cards[j]; if (!(Star.box && Math.hypot(a.x - Star.box.x, a.y - Star.box.y) < Star.box.r)) { tap(a.x, a.y); if (s.sel !== j) bad.push('card not chosen'); } seen.add(was + s.list[s.sel].k); adv(.6); const c0 = s.list.filter(q => q.got).length; press('main'); press0(); if (s.list.filter(q => q.got).length !== c0 + 1) bad.push('found counted wrong'); }
+      else if (s.ph === 'look' && !s.fly) { if (g % 3 === 0) { adv(.6); const was5 = s.passed.length; press('swap'); press('swap'); if (s.passed.length !== was5 + 1) bad.push('SWAP counted wrong'); } const open = s.list.map((q, j) => q.got ? -1 : j).filter(j => j >= 0), j = pick(open), a = s.cards[j]; if (!(Star.box && Math.hypot(a.x - Star.box.x, a.y - Star.box.y) < Star.box.r)) { tap(a.x, a.y); if (s.sel !== j) bad.push('card not chosen'); } seen.add(was + s.list[s.sel].k); adv(.6); const c0 = s.list.filter(q => q.got).length; press('main'); press0(); if (s.list.filter(q => q.got).length !== c0 + 1) bad.push('found counted wrong'); }
       adv(.4);
     }
     if (s.ph !== 'end' || breaks !== (me.huntMoves ? 2 : 0) || new Set(s.list.map(q => q.k)).size !== 5) bad.push(`ended ${s.ph}, ${breaks} breaks, ${s.list.map(q => q.k)}`);
     adv(3); press('main'); if (s.ph === 'end') bad.push('MORE did nothing');
   }
+  me.huntWhere = 'turns'; me.huntTurn = 0; go('hunt'); if (s.where !== 'in') bad.push('turns should start inside'); go('town'); go('hunt'); if (s.where !== 'in') bad.push('leaving should not change turns');
+  s.list.forEach(q => { q.got = true; }); s.after(); s.begin(); if (s.where !== 'out') bad.push('turns should go outside next');
   function press0() { const b = {x: V.w * .67, y: s.sy}; tap(b.x, b.y); }                 // a double tap must not count twice
-  go('huntset'); for (let r = 0; r < 2; r++) for (const b of scene.chips().filter(b => b.set && !b.t.startsWith('‹'))) { if (b.y + b.h / 2 > V.h || b.x - b.w / 2 < 0 || b.x + b.w / 2 > V.w) bad.push('chip off the screen ' + b.t); tap(b.x, b.y); } if (inUse('in').length < 5 || inUse('out').length < 5) bad.push('list too short');
+  go('huntset'); for (let r = 0; r < 2; r++) for (const b of scene.chips().filter(b => b.set && !b.t.startsWith('‹'))) { if (b.y + b.h / 2 > V.h || b.x - b.w / 2 < 0 || b.x + b.w / 2 > V.w) bad.push('chip off the screen ' + b.t); tap(b.x, b.y); } if (inUse('in').length < 6 || inUse('out').length < 6) bad.push('list too short');
   for (const k in me) delete me[k]; Object.assign(me, JSON.parse(keep)); return {bad, finds: seen.size, moves: moves.size};
+};
+window.checkAwake = async () => {      // the screen is held awake only while hunting, and by one lock
+  const bad = []; let held_ = 0; const real = navigator.wakeLock, ticks = async () => { for (let i = 0; i < 6; i++) await null; };
+  Object.defineProperty(navigator, 'wakeLock', {configurable: true, value: {request: async () => { held_++; let gone = false, f = null; return {addEventListener: (_, g) => { f = g; }, release: async () => { if (!gone) { gone = true; held_--; f?.(); } }}; }}});
+  for (let i = 0; i < 3; i++) { go('hunt'); adv(.3); await ticks(); adv(.3); await ticks(); if (held_ !== 1) bad.push(`${held_} locks while hunting`); go('town'); await ticks(); if (held_) bad.push(`${held_} locks left on the map`); }
+  go('hunt'); go('town'); await ticks(); if (held_) bad.push('left at once, still held');
+  go('hunt'); await ticks(); idle = 700; step(.05); await ticks(); if (held_) bad.push('held past ten minutes'); idle = 0; step(.05); await ticks(); if (held_ !== 1) bad.push('a touch should wake it again'); go('town'); await ticks();
+  Object.defineProperty(navigator, 'wakeLock', {configurable: true, value: real}); go('hunt'); adv(.2); go('town'); return bad;
 };
 window.checkFixes = () => {          // what the review of version 2 found, so it stays fixed
   const bad = [], s = scenes.math, deal = k => { go('math'); me.know.fill(0); s.plan = [k, k, k, k, k]; s.step = k; s.deal(); s.layout(); }; me.voice = false;

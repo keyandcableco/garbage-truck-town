@@ -13,7 +13,7 @@ const rock = () => { poly([[-20, 14], [-15, -6], [0, -14], [16, -5], [21, 14]], 
 // key: [words on the card, picture]. The spoken lines are in tools/make-voice.py under the same keys.
 const FINDS = {
   in: {
-    sock: ['sock', () => T_.sock()], cup: ['cup', () => T_.cup()], box: ['box', () => T_.box()], paper: ['paper', () => T_.newspaper()],
+    sock: ['sock', () => T_.sock()], cup: ['plastic cup', () => T_.cup()], box: ['box', () => T_.box()], paper: ['paper', () => T_.newspaper()],
     spoon: ['spoon', () => { line([[-16, 20], [6, -6]], '#a7b2bf', 6); oval(12, -13, 9, 13, '#c3ccd6', .7); oval(10, -14, 5, 8, '#e6edf2', .7); }],
     shoes: ['2 shoes', () => two(shoe, 6)],
     book: ['book', () => { rr(-22, -24, 44, 48, 4, '#c0504a'); rr(-16, -24, 38, 44, 2, '#fff'); rr(-22, -26, 42, 46, 4, '#e8413c'); rr(-22, -26, 8, 46, 3, '#b8332f'); star(4, -5, 11, '#ffd23f'); }],
@@ -51,17 +51,22 @@ const MOVES = {
 const inUse = where => Object.keys(FINDS[where]).filter(k => !me.huntSkip.includes(`${where}.${k}`));
 
 // Going off to look takes longer than a tablet waits before it goes to sleep, so ask it to stay awake (ten minutes at most).
-let awake = null;
-const stayAwake = on => {
-  if (!on) { awake?.release?.().catch?.(() => {}); awake = null; return; }
-  if (!awake) try { navigator.wakeLock?.request('screen').then(w => { if (sceneName !== 'hunt') { w.release(); return; } awake = w; w.addEventListener('release', () => { if (awake === w) awake = null; }); }).catch(() => {}); } catch { /* older tablets just sleep */ }
-};
+let awake = null, wantAwake = false, asking = false;
+function stayAwake(on) {
+  wantAwake = on; if (!on) { awake?.release().catch(() => {}); awake = null; return; }
+  if (awake || asking || !navigator.wakeLock) return;            // older tablets just sleep
+  asking = true;
+  navigator.wakeLock.request('screen').then(w => {
+    asking = false; if (!wantAwake) { w.release().catch(() => {}); return; }        // he left while it was being asked for
+    awake = w; w.addEventListener('release', () => { if (awake === w) awake = null; });
+  }).catch(() => { asking = false; });
+}
 
 scenes.hunt = {
   enter() { this.begin(true); stayAwake(true); },
   onLeave() { stayAwake(false); },
   begin(first) {
-    this.where = me.huntWhere === 'turns' ? (me.huntTurn = 1 - me.huntTurn) ? 'in' : 'out' : me.huntWhere === 'out' ? 'out' : 'in'; save();
+    this.where = me.huntWhere === 'out' || me.huntWhere === 'turns' && me.huntTurn === 1 ? 'out' : 'in'; motor(0);
     const all = shuffle(inUse(this.where)), old = this.before || [];
     this.list = [...all.filter(k => !old.includes(k)), ...all.filter(k => old.includes(k))].slice(0, 5).map(k => ({k, got: false})); this.before = this.list.map(q => q.k);
     this.moves = me.huntMoves ? shuffle(Object.keys(MOVES).filter(k => !MOVES[k].cat || me.star)).slice(0, 2) : [];
@@ -84,7 +89,7 @@ scenes.hunt = {
   },
   spare() { const now = this.list.map(q => q.k), all = inUse(this.where).filter(k => !now.includes(k)), fresh = all.filter(k => !this.passed.includes(k)); return fresh.length ? fresh : all; },
   swap() {
-    const q = this.list[this.sel]; this.passed.push(q.k); q.k = pick(this.spare()); sfx.boing(); this.lines = this.line(); say('huntswap', ...this.lines);
+    if (this.t < .5) return; this.t = 0; const q = this.list[this.sel]; this.passed.push(q.k); q.k = pick(this.spare()); sfx.boing(); this.lines = this.line(); say('huntswap', ...this.lines);
   },
   found() {
     const q = this.list[this.sel]; if (this.fly || q.got || this.t < .5) return;        // a second tap of the same finger is not a second find
@@ -95,7 +100,7 @@ scenes.hunt = {
   },
   after() {
     const n = this.list.filter(q => q.got).length;
-    if (n === this.list.length) { this.ph = 'end'; this.bye = 0; this.lines = []; say('huntdone', ...this.where === 'out' ? ['huntwash'] : []); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340}); return; }
+    if (n === this.list.length) { me.huntTurn = this.where === 'in' ? 1 : 0; save(); this.ph = 'end'; this.bye = 0; this.lines = []; say('huntdone', ...this.where === 'out' ? ['huntwash'] : []); sfx.chime(); burst(V.w / 2, V.h * .4, 40, {v: 340}); return; }
     if ((n === 2 || n === 4) && this.moves.length) { this.stunt = this.moves.shift(); this.ph = 'move'; this.t = 0; this.count = 0; this.beat = -1; this.lines = [`move_${this.stunt}`]; say(...this.lines); return; }
     this.look();
   },
@@ -187,7 +192,7 @@ scenes.huntset = {
     const lines = Math.ceil(14 / cols) * 2, step = clamp((V.h - 208 - 40 - 66) / lines, 36, 56); let y = 194;
     for (const [p, name] of [['in', 'Inside list'], ['out', 'Outside list']]) {
       out.push({label: name, x: L, y, small: true}); y += 12 + step / 2;
-      Object.keys(FINDS[p]).forEach((k, i) => { const id = `${p}.${k}`, on = !me.huntSkip.includes(id); out.push({t: FINDS[p][k][0], on, x: L + W / cols * (i % cols + .5), y: y + (i / cols | 0) * step, w: W / cols - 6, h: step - 6, size: 17, set: () => { if (!on) me.huntSkip = me.huntSkip.filter(q => q !== id); else if (inUse(p).length > 5) me.huntSkip.push(id); else this.low = 3; }}); });
+      Object.keys(FINDS[p]).forEach((k, i) => { const id = `${p}.${k}`, on = !me.huntSkip.includes(id); out.push({t: FINDS[p][k][0], on, x: L + W / cols * (i % cols + .5), y: y + (i / cols | 0) * step, w: W / cols - 6, h: step - 6, size: 17, set: () => { if (!on) me.huntSkip = me.huntSkip.filter(q => q !== id); else if (inUse(p).length > 6) me.huntSkip.push(id); else this.low = 3; }}); });
       y += Math.ceil(14 / cols) * step - step / 2 + 12;
     }
     out.push({t: '‹ Back to settings', x: V.w / 2, y: V.h - 28, w: Math.min(W, 260), h: 38, size: 19, on: false, set: () => go('grown')});
@@ -198,6 +203,6 @@ scenes.huntset = {
     if ((this.idle += dt) > 90) { go('town'); return; } this.low = Math.max(0, (this.low || 0) - dt);
     c.fillStyle = '#e9ecef'; c.fillRect(0, 0, V.w, V.h); plain('Scavenger hunt', V.w / 2, 50, 32, INK, {max: V.w - 200});
     this.chips().forEach(b => b.set ? chip(b) : plain(b.label, b.x, b.y + 2, b.small ? 18 : 23, b.small ? '#56617a' : INK, {align: 'left'}));
-    plain(this.low ? 'Each list needs at least five.' : 'Green ones can come up.', V.w - Math.max(14, V.w / 2 - 380), 196, 17, this.low ? '#c0392b' : '#56617a', {align: 'right'});
+    plain(this.low ? 'Each list needs at least six.' : 'Green ones can come up.', V.w - Math.max(14, V.w / 2 - 380), 196, 17, this.low ? '#c0392b' : '#56617a', {align: 'right'});
   },
 };

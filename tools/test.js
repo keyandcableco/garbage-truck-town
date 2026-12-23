@@ -23,5 +23,8 @@ part('fixes', () => sized(z => { const r = run('checkFixes()'); report('review f
 // how a child who is always right, usually right, or guessing moves through the steps
 part('path', () => { for (const [place, know, seen, play] of [['math', 'know', 'seen', 'playProblem'], ['spell', 'spellKnow', 'spellSeen', 'playWord']]) for (const p of [1, .85, .33]) console.log(place, 'right first try', p, run(`(() => { me.${know}.fill(0); me.${seen}.fill(0); go('${place}'); const path = []; while (path.length < 25 && me.${know}.some(v => v < 2)) { const s = scene.step; let g = 0; while (scene.ph !== 'end' && g++ < 9) ${play}(Math.random() < ${p} ? 0 : 1); path.push(s + 1); scene.begin(); } return path.join(' ') + ' | known ' + me.${know}; })()`)); });
 part('poke', () => { const r = run(`poke(${touches})`); report('random touches ' + touches, r, r); });
+(async () => {
+if (!only || only === 'hunt') { const r = await run('checkAwake()'); report('stays awake only while hunting', r, r); }
 const miss = run('missing()'); report(`said ${win.spoken.size} lines; not recorded:`, miss, miss);
 console.log(failed ? 'FAILED' : 'ok'); process.exit(failed ? 1 : 0);
+})();

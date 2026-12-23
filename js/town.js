@@ -23,7 +23,8 @@ scenes.town = {
     if (this.to) return;
     const near = (n, w, h) => { const q = spot(n); return Math.abs(p.x - q.x) < w * q.s && Math.abs(p.y - q.y) < h * q.s; };
     if (!Object.keys(PLACES).some(n => near(n, 66, 92)) && petAt(p)) return;        // Star waits beside a place, not in front of it
-    for (const n in PLACES) { if (near(n, 100, 92)) { this.to = {...this.door(n), name: n}; say(n); sfx.horn(); this.wait = .15; return; } }
+    for (const n of Object.keys(PLACES).sort((a, b) => spot(b).y - spot(a).y)) { if (near(n, 100, 92)) {      // lowest first: its sign is drawn over the place above
+      this.to = {...this.door(n), name: n}; say(n); sfx.horn(); this.wait = .15; return; } }
     burst(p.x, p.y, 5); sfx.pop();
   },
   draw(dt) {

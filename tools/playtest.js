@@ -62,7 +62,7 @@ window.checkFixes = () => {          // what the review of version 2 found, so i
   const wrong = () => { const b = s.cardBox(s.cards.findIndex(v => v !== p.ans)); tap(b.x, b.y); for (let g = 0; g < 300 && (s.ph !== 'ask' || s.t < .4); g++) adv(.1); };
   wrong(); if (s.tell) bad.push('one wrong card gives the answer away'); wrong(); if (!s.tell) bad.push('two wrong cards should show the answer');
   for (const k of [4, 5, 9]) { deal(k); for (let g = 0; g < 20 && s.p.k < 2; g++) s.deal(); adv(.3); const n = s.loose.length; tap(Star.box.x, Star.box.y); if (s.loose.length !== n || Star.joy <= 0) bad.push('petting moved a bag, step ' + k); Star.joy = 0; }
-  for (const n of Object.keys(PLACES)) { scenes.town.last = n; go('town'); adv(.2); const q = spot(n); tap(q.x, q.y); if (scenes.town.to?.name !== n) bad.push('middle of ' + n + ' does not go'); go('town'); adv(.2); Star.joy = 0; tap(Star.box.x, Star.box.y); if (scenes.town.to || !Star.joy) bad.push('cannot pet at ' + n); }
+  for (const n of Object.keys(PLACES)) { scenes.town.last = n; go('town'); adv(.2); const q = spot(n); tap(q.x, q.y); if (scenes.town.to?.name !== n) bad.push('middle of ' + n + ' does not go'); for (const dy of [-92, -76, -60, 40]) { go('town'); adv(.2); tap(q.x, q.y + dy * q.s * .98); if (scenes.town.to?.name !== n) bad.push(`${n} at ${dy} goes to ${scenes.town.to?.name}`); } go('town'); adv(.2); Star.joy = 0; tap(Star.box.x, Star.box.y); if (scenes.town.to || !Star.joy) bad.push('cannot pet at ' + n); }
   scenes.town.hold = .5; go('park'); go('town'); if (scenes.town.hold) bad.push('gear still held');
   return bad;
 };

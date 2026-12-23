@@ -53,7 +53,7 @@ scenes.spell = {
   deal() {
     const step = this.plan[this.n], S = SPELL[step], left = S.words.filter(w => !this.used.includes(w));
     const word = this.n === 4 && S.last ? S.last : pick(left.length ? left : S.words); this.used.push(word);
-    this.p = {step, word, miss: 0}; this.rows = word.split(' '); this.slip = 0; this.tell = false; this.t = 0; this.ph = 'do'; this.solved = false;
+    this.p = {step, word, miss: 0}; this.rows = word.split(' '); this.slip = 0; this.tell = false; this.t = 0; this.ph = 'do'; this.solved = this.rang = false;
     this.slots = this.rows.flatMap((r, row) => [...r].map((ch, i) => ({ch, row, i, on: S.gap === 'first' ? i > 0 : S.gap === 'last' ? i < r.length - 1 : false})));
     const need = this.slots.filter(q => !q.on).map(q => q.ch), extra = S.gap ? fairWrong(need[0]).slice(0, 2) : [];
     for (const ch of S.extra ? shuffle([...'abcdefghijklmnopqrstuvwxyz']) : []) if (extra.length < S.extra && need.every(n => fairWrong(n).includes(ch))) extra.push(ch);

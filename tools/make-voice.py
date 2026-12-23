@@ -7,6 +7,7 @@ Offline. Engines: Phonon 31M (Apache 2.0) or Kokoro (Apache 2.0). To use a perso
 put a WAV named after the line (for example tools/takes/hi.wav) in tools/takes and rerun.
 """
 import hashlib, json, pathlib, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -92,6 +93,9 @@ for q in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
 for w in WORDS:
     L[f"sp_{key(w)}"] = f"Let's spell {w}!"
     L[f"did_{key(w)}"] = f"{', '.join(w.upper())}, spells {w}!" if len(w) < 7 else f"You spelled {w}!"
+# These sound like other words on their own (bag like back, bin like Ben), so they get some company.
+for w, like in dict(bag="a trash bag", bin="a trash bin", lid="the lid on a can", peel="a banana peel", leaf="a leaf on a tree").items():
+    L |= {f"sp_{w}": f"Let's spell {w}, like {like}!", f"did_{w}": f"{', '.join(w.upper())}, spells {w}, like {like}!"}
 for w in SHORT + ["sock", "leaf", "dump", "junk"]:
     L |= {f"start_{w}": f"What letter does {w} start with?", f"starts_{w}": f"Yes! {cap(w)} starts with {w[0].upper()}."}
     L |= {f"end_{w}": f"What letter does {w} end with?", f"ends_{w}": f"Yes! {cap(w)} ends with {w[-1].upper()}."}
@@ -133,9 +137,12 @@ if __name__ == "__main__":
             take(key, text)
         sys.exit()
     at, reel, secs = {}, b"", 0
-    for key, text in L.items():
-        a = take(key, text)
-        mp3 = ffmpeg("-f", "s16le", "-ar", RATE, "-ac", 1, "-i", "-", "-b:a", "48k", "-id3v2_version", 0, "-write_id3v1", 0, "-f", "mp3", input=(a * 32767).astype("<i2").tobytes())
+    takes = {key: take(key, text) for key, text in L.items()}
+    def squeeze(key):
+        return ffmpeg("-f", "s16le", "-ar", RATE, "-ac", 1, "-i", "-", "-b:a", "48k", "-id3v2_version", 0, "-write_id3v1", 0, "-f", "mp3", input=(takes[key] * 32767).astype("<i2").tobytes())
+    with ThreadPoolExecutor(4) as pool:
+        mp3s = list(pool.map(squeeze, L))
+    for (key, a), mp3 in zip(takes.items(), mp3s):
         at[key] = [len(reel), len(mp3)]; reel += mp3; secs += len(a) / RATE
     (ROOT / "js/voice.mp3").write_bytes(reel)
     tag = hashlib.md5(reel).hexdigest()[:8]

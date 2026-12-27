@@ -4,15 +4,19 @@
 
 const DUMP_KINDS = ['bag', 'bag', 'bag', 'box', 'can', 'jug', 'sock', 'peel', 'jar', 'newspaper', 'bottle', 'chips'];
 scenes.dump = {
-  enter() { this.bits = []; this.hole = []; this.n = 0; this.goal = null; this.dz = {x: 90, v: 0, roll: 0, lift: 0}; this.tr = null; this.grow = 0; this.trees = this.trees || 0; this.spoke = 0; this.late = false; this.layout(); for (let i = 0; i < 9; i++) this.add(rnd(this.L + 40, this.R - 90), this.base - rnd(30, 160)); say('dumpgo'); },
+  enter() { this.bits = []; this.hole = []; this.n = 0; this.goal = null; this.dz = {x: 90, v: 0, roll: 0, lift: 0}; this.tr = null; this.grow = 0; this.trees = this.trees || 0; this.spoke = 0; this.late = false; this.layout(); this.scatter(9); say('dumpgo'); },
+  scatter(n) {             // side by side, then in rows, so that nothing starts inside anything else
+    const w = 42 * this.k, a = Math.max(this.L + 20, 70 + 52 * this.k), m = Math.max(1, Math.floor((this.R - 24 * this.k - a) / w)), cols = Math.min(m, n), gap = (this.R - 24 * this.k - a) / cols;
+    for (let i = 0; i < n; i++) this.add(a + gap * (i % cols + .5) + rnd(-.5, .5) * (gap - w), this.base - 24 * this.k - Math.floor(i / cols) * w - rnd(0, 6));
+  },
   layout() {
     const old = this.base, oR = this.R; this.base = V.h - (V.tall ? clamp(V.h * .3, 190, 330) : 200); this.k = V.tall ? .82 : 1; this.L = V.tall ? 150 : 210; this.R = V.w - (V.tall ? 150 : 205); this.pw = V.tall ? 118 : 150; this.deep = 118;
-    if (old) for (const b of this.bits) { b.y += this.base - old; b.py = b.y; b.x = b.px = clamp(b.x + (this.R - oR) * (b.x > this.R ? 1 : .5), this.minX(b), this.R - 20); }
+    if (old) for (const b of this.bits) { b.y += this.base - old; b.vx = b.vy = b.w = 0; b.x = clamp(b.x + (this.R - oR) * (b.x > this.R ? 1 : .5), this.minX(b), this.R - 20); }
     if (this.dz) this.dz.x = clamp(this.dz.x, 70, this.stopX);
   },
   minX(b) { return 68 + 32 * this.k + b.r; },          // nothing may lie further left than the blade can reach
   get stopX() { return this.R - 72 * this.k; },
-  add(x, y, vx = 0) { const kind = pick(DUMP_KINDS), r = (kind === 'bag' ? 20 : 17) * this.k; this.bits.push({kind, c: kind === 'bag' ? pick(BAG_COLORS) : undefined, r, x, y, px: x - vx / 60, py: y, a: rnd(-1, 1)}); },
+  add(x, y, vx = 0) { const kind = pick(DUMP_KINDS), r = (kind === 'bag' ? 20 : 17) * this.k; this.bits.push({kind, c: kind === 'bag' ? pick(BAG_COLORS) : undefined, r, x, y, vx, vy: 0, w: 0, a: rnd(-1, 1)}); },
   get full() { return this.n >= 20; },
   buttons() {
     const b = [{id: 'horn', x: 74, y: V.h - 70, r: 48, icon: 'horn', color: '#2f7fe0', down: () => sfx.horn()}];
@@ -27,26 +31,44 @@ scenes.dump = {
     const want = this.goal ? clamp(this.goal.x - (this.goal.x > d.x ? 40 * k : 0), 66, this.stopX) - d.x : 0, top = Math.abs(want) < 5 ? 0 : clamp(want * 3, -230, 170);
     d.v += clamp(top - d.v, -700 * dt, 700 * dt); if (!this.goal && Math.abs(d.v) < 6) d.v = 0; d.x = clamp(d.x + d.v * dt, 66, this.stopX); d.roll += d.v * dt; d.lift += ((d.v < -8 ? 1 : 0) - d.lift) * Math.min(1, dt * 9); motor(Math.abs(d.v) > 8 ? .55 : .12);
     if (d.v < -40 && T - (this.bp || 0) > .55) { this.bp = T; sfx.beep(); }
-    const bx = d.x + 72 * k, bt = base - 74 * k, push = d.v > 4 && d.lift < .5;
-    for (const b of B) { const vx = (b.x - b.px) * .985, vy = b.y - b.py; b.px = b.x; b.py = b.y; b.x += clamp(vx, -14, 14); b.y += clamp(vy, -14, 14) + 1500 * dt * dt; }
-    for (let it = 0; it < 5; it++) {
-      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], dx = b.x - a.x, dy = b.y - a.y, m = (a.r + b.r) * .92, q = dx * dx + dy * dy; if (q < m * m && q > .01) { const s = Math.sqrt(q), o = (m - s) / s * .5; a.x -= dx * o; a.y -= dy * o; b.x += dx * o; b.y += dy * o; } }
-      for (const b of B) {
-        if (push && b.y > bt && b.x > bx - 40 * k && b.x < bx + b.r) b.x = bx + b.r;
-        const inPit = b.x > pitL && b.x < pitR && !this.full;
-        if (b.y > base + 4 && !this.full && b.x > pitL - 4) b.x = clamp(b.x, pitL + b.r, pitR - b.r);
-        else if (!inPit && b.y > base - b.r) { b.y = base - b.r; b.px += (b.x - b.px) * .35; }
-        if (b.x < this.minX(b)) b.x = this.minX(b); if (b.x > pitR - b.r && b.y > base - 200) b.x = Math.min(b.x, pitR - b.r + (b.y < base ? 8 : 0));
-      }
-    }
+    for (let i = 0, n = Math.ceil(dt * 240); i < n; i++) this.settle(dt / n, d.v > 4 && d.lift < .5);
     for (let i = B.length; i--;) {
-      const b = B[i]; b.a += (b.x - b.px) / b.r; const fill = this.n / 20 * this.deep;
+      const b = B[i]; const fill = this.n / 20 * this.deep;
       if (!this.full && b.x > pitL && b.y > base + Math.max(18, this.deep - fill - b.r)) {
         B.splice(i, 1); this.n++; this.hole.push({kind: b.kind, c: b.c, a: b.a, x: clamp((b.x - pitL) / this.pw, .14, .86), h: fill}); sfx.thud(); burst(b.x, base + 10, 4, {v: 90});
-        if (this.full) { this.late = false; say('n20', 'holefull'); sfx.chime(); burst(pitL + this.pw / 2, base - 60, 34, {v: 300}); } else if (T - this.spoke > .75) { this.spoke = T; say(`n${this.n}`); } else this.late = true;
+        if (this.full) { B.splice(0, B.length, ...B.filter(o => o.x < pitL || o.y < base)); this.late = false; say('n20', 'holefull'); sfx.chime(); burst(pitL + this.pw / 2, base - 60, 34, {v: 300}); } else if (T - this.spoke > .75) { this.spoke = T; say(`n${this.n}`); } else this.late = true;
       }
     }
     if (this.late && T - this.spoke > .75 && !this.full) { this.late = false; this.spoke = T; say(`n${this.n}`); }
+  },
+  // One short step for the trash. Speeds change only by gravity and by touching things, and trash does not bounce.
+  // Overlaps are eased apart by moving the pieces, never by speeding them up: that is what used to send them flying.
+  settle(h, push) {
+    const B = this.bits, base = this.base, k = this.k, pitL = this.R, pitR = this.R + this.pw, bx = this.dz.x + 72 * k, bt = base - 74 * k, hits = [];
+    const touch = (a, b, nx, ny, deep, grip, v = 0) => { if (deep > -1) hits.push({a, b, nx, ny, deep, grip, v, n: 0, t: 0}); };     // n points from a to b; without b, a is against something fixed
+    for (const b of B) { b.vy = Math.min(b.vy + 1500 * h, 900); b.vx *= 1 - .4 * h; b.w *= 1 - 3 * h; }
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], dx = b.x - a.x, dy = b.y - a.y, m = (a.r + b.r) * .92, q = dx * dx + dy * dy; if (q < (m + 1) * (m + 1)) { const s = Math.sqrt(q); if (s > .1) touch(a, b, dx / s, dy / s, m - s, .7); else touch(a, b, i % 2 ? 1 : -1, 0, m, 0); } }
+    for (const b of B) {
+      if (push && b.y > bt && b.x > bx - 40 * k && b.x < bx + b.r) touch(b, null, -1, 0, bx + b.r - b.x, 0, this.dz.v);
+      if (b.x < this.minX(b) + 1) touch(b, null, -1, 0, this.minX(b) - b.x, 0);
+      if (b.x > pitR - b.r - 1 && b.y > base - 200) touch(b, null, 1, 0, b.x - pitR + b.r, 0);
+      if (this.full || b.x <= pitL) { if (this.full || b.y < base + 4) touch(b, null, 0, 1, b.y + b.r - base, .8); else touch(b, null, -1, 0, pitL + b.r - b.x, 0); }
+      else if (b.y > base) touch(b, null, -1, 0, pitL + b.r - b.x, 0);
+      else { const dx = pitL - b.x, dy = base - b.y, s = Math.hypot(dx, dy) || 1; touch(b, null, dx / s, dy / s, b.r - s, .1); }          // tipping over the edge
+    }
+    for (let it = 0; it < 10; it++) for (const o of hits) {
+      const {a, b, nx, ny} = o, m = b ? .5 : 1, tx = -ny, ty = nx;
+      const vn = (a.vx - (b ? b.vx : 0)) * nx + (a.vy - (b ? b.vy : 0)) * ny + o.v, n = Math.max(0, o.n + (vn + Math.min(0, o.deep) / h) * m), dn = n - o.n; o.n = n;
+      a.vx -= nx * dn; a.vy -= ny * dn; if (b) { b.vx += nx * dn; b.vy += ny * dn; }
+      if (!o.grip) continue;
+      const vt = (a.vx - (b ? b.vx : 0)) * tx + (a.vy - (b ? b.vy : 0)) * ty + a.w * a.r + (b ? b.w * b.r : 0), t = clamp(o.t + vt * m / 3, -o.grip * n, o.grip * n), dt = t - o.t; o.t = t;
+      a.vx -= tx * dt; a.vy -= ty * dt; a.w -= 2 * dt / a.r; if (b) { b.vx += tx * dt; b.vy += ty * dt; b.w -= 2 * dt / b.r; }
+    }
+    for (const o of hits) if (o.n > 0) for (const b of [o.a, o.b]) if (b) b.w *= 1 - Math.min(1, 30 * h);       // lumpy things do not roll far
+    for (const o of hits) if (o.n > 0) for (const b of [o.a, o.b]) if (b && Math.hypot(b.vx, b.vy) < 3) b.vx = b.vy = b.w = 0;      // nearly still is still
+    for (const b of B) { b.x += b.vx * h; b.y += b.vy * h; b.a += b.w * h; }
+    for (const {a, b, nx, ny, deep} of hits) if (deep > .5) { const o = Math.min((deep - .5) * .2, 260 * h) * (b ? .5 : 1); a.x -= nx * o; a.y -= ny * o; if (b) { b.x += nx * o; b.y += ny * o; } }
+    for (const b of B) b.x = Math.max(b.x, this.minX(b) - 1);
   },
   visit(dt) {              // the garbage truck backs in, tips out ten, and drives off
     const t = this.tr; if (!t) return; t.t += dt; const s = .82 * this.k, stop = this.L * .5 - 40, p = t.t;

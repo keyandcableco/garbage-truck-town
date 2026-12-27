@@ -164,3 +164,18 @@ window.poke = (n = 2000) => {        // random touches everywhere, several finge
   size(...real); return errs;
 };
 window.addEventListener('error', e => (window.caught = window.caught || []).push(e.message));
+// The trash at the dump: it should heap up, be pushed in and fall, and never fly about, on slow screens and fast ones.
+window.checkDump = () => {
+  const bad = [], s = scenes.dump;
+  for (const hz of [20, 60, 120]) {
+    go('dump'); const landed = new Set(), was = new Map(); let right = true, t = 0, up = 0, high = 0;
+    const tick = () => { step(1 / hz); for (const b of s.bits) { if (was.has(b) && b.y < s.base) up = Math.max(up, (was.get(b) - b.y) * hz); was.set(b, b.y); if (b.y > s.base - 40) landed.add(b); if (landed.has(b)) high = Math.max(high, s.base - b.y); if (!isFinite(b.x + b.y + b.a)) bad.push(`lost a piece at ${hz}`); } };
+    const wait = n => { for (let i = 0; i < n * hz; i++) tick(); };
+    wait(2); s.call(); wait(12); const at = s.bits.map(b => [b, b.x, b.y]); wait(1);
+    const moved = Math.max(...at.filter(([b]) => s.bits.includes(b) && b.y < s.base).map(([b, x, y]) => Math.hypot(b.x - x, b.y - y))); if (moved > 12) bad.push(`a heap left alone moved ${moved.toFixed()} at ${hz}`);
+    for (; !s.full && t < 90; t += 1 / hz) { if (!s.tr && s.bits.length < 4) s.call(); s.goal = {id: 1, x: right ? V.w : 0}; if (right ? s.dz.x > s.stopX - 8 : s.dz.x < 74) right = !right; tick(); }
+    if (!s.full) bad.push(`not full after 90 seconds at ${hz}`); s.goal = null; wait(2);
+    if (up > 450) bad.push(`trash shot up at ${up.toFixed()} at ${hz}`); if (high > 200) bad.push(`trash flew ${high.toFixed()} high at ${hz}`);
+  }
+  return bad;
+};

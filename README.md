@@ -40,7 +40,7 @@ Plain scripts, no build step: `index.html` and `js/`. Serve the folder with any 
 - `js/street.js`, `park.js`, `sort.js`, `garage.js` and `dump.js` are the five modes; `town.js` is the map and bedtime.
 - `js/math.js` is the math, `spell.js` the spelling (its words are at the top; new ones need lines in `make-voice.py`), `hunt.js` the scavenger hunt, `cat.js` is Star, `grown.js` is the grown-ups' menu.
 - `js/play.js` is play time and the drive home, `story.js` the story (its words are in `make-voice.py`, for the screen too), `progress.js` the progress page, `print.js` the coloring page.
-- `node tools/test.js` plays every math and spelling step in four screen sizes, right and wrong, then pokes at everything. Add `focus` (after two numbers) for just play time, the story, progress and the coloring page.
+- `node tools/test.js` plays every math and spelling step in four screen sizes, right and wrong, then pokes at everything. Add `focus` (after two numbers) for just play time, the story, progress and the coloring page, or `dump` for how the trash moves.
 - `tools/icon.html` draws the home-screen icon (screenshot it at 512 x 512).
 
 How the truck looks, the settings and his math and spelling progress are saved in the browser on that device. Nothing is sent anywhere;

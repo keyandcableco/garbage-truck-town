@@ -1,4 +1,4 @@
-// Plays the game without a browser: node tools/test.js [rounds] [random touches] [math|spell|hunt|focus|fixes|path|poke]
+// Plays the game without a browser: node tools/test.js [rounds] [random touches] [math|spell|hunt|dump|focus|fixes|path|poke]
 // Quickest is one process for each part, side by side.
 const fs = require('fs'), vm = require('vm'), root = __dirname + '/../';
 function load(saved = null) {          // the whole game, with this in its memory from last time
@@ -25,6 +25,7 @@ const sized = f => { for (const [w, h] of win.sizes) { win.innerWidth = w; win.i
 part('math', () => sized(z => { const r = run(`playMath(${rounds})`); report('math ' + z, r, r.bad || r); }));
 part('spell', () => sized(z => { const r = run(`playSpell(${Math.max(8, rounds)})`); report('spelling ' + z, r, r.bad); }));
 part('hunt', () => sized(z => { const r = run(`playHunt(${Math.max(12, rounds)})`); report('hunt ' + z, r, r.bad); }));
+part('dump', () => sized(z => { const r = run('checkDump()'); report('dump ' + z, r, r); }));
 part('focus', () => {
   sized(z => { for (const f of ['playTime', 'playStory', 'playProgress', 'playPaper']) { const r = run(f + '()'); report(`${f} ${z}`, r, r); } });
   // a save from the version before these came, and one full of nonsense
